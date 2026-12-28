@@ -8,3 +8,11 @@ ios/App/Pods/
 ios/App/build/
 ios/DerivedData/
 .DS_Store
+
+# Signing secrets — never commit
+*.keystore
+*.jks
+*.p12
+keystore.properties
+**/keystore.properties
+jobsiteyard-keys/
