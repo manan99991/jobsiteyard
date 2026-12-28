@@ -1,0 +1,14 @@
+{
+  "name": "JobsiteYard — Jobsite Calculators",
+  "short_name": "JobsiteYard",
+  "description": "Free contractor and jobsite calculators that work offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090E1A",
+  "theme_color": "#090E1A",
+  "icons": [
+    { "src": "assets/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "assets/favicon.png", "sizes": "64x64", "type": "image/png" }
+  ]
+}

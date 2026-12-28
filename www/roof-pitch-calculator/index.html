@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Roof Pitch Calculator — Pitch, Angle &amp; Rafter Length | JobsiteYard</title>
+<meta name="description" content="Free roof pitch and rafter calculator. Convert rise and run to roof pitch (X:12), angle in degrees, common rafter length, and roof area multiplier.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://jobsiteyard.com/roof-pitch-calculator/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="JobsiteYard">
+<meta property="og:title" content="Roof Pitch Calculator — Pitch, Angle &amp; Rafter Length | JobsiteYard">
+<meta property="og:description" content="Free roof pitch and rafter calculator. Convert rise and run to roof pitch (X:12), angle in degrees, common rafter length, and roof area multiplier.">
+<meta property="og:url" content="https://jobsiteyard.com/roof-pitch-calculator/">
+<meta property="og:image" content="https://jobsiteyard.com/assets/img/og-jobsiteyard.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#090E1A">
+<!-- Apple Smart App Banner placeholder: replace APP_STORE_ID once the iOS app is published -->
+<meta name="apple-itunes-app" content="app-id=APP_STORE_ID">
+<link rel="icon" href="../assets/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="preload" as="font" type="font/woff2" href="../assets/fonts/SpaceGrotesk-700-latin.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="../assets/fonts/Inter-400-latin.woff2" crossorigin>
+<link rel="stylesheet" href="../assets/styles.css?v=1">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Roof Pitch & Rafter Calculator","url":"https://jobsiteyard.com/roof-pitch-calculator/","description":"Free roof pitch and rafter calculator. Convert rise and run to roof pitch (X:12), angle in degrees, common rafter length, and roof area multiplier.","applicationCategory":"UtilitiesApplication","operatingSystem":"Any (web browser), iOS, Android","browserRequirements":"Requires JavaScript","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isPartOf":{"@type":"WebSite","name":"JobsiteYard","url":"https://jobsiteyard.com/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"JobsiteYard","item":"https://jobsiteyard.com/"},{"@type":"ListItem","position":2,"name":"Roof Pitch & Rafter Calculator","item":"https://jobsiteyard.com/roof-pitch-calculator/"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What does a 6/12 roof pitch mean?","acceptedAnswer":{"@type":"Answer","text":"The roof rises 6 inches for every 12 inches of horizontal run, an angle of about 26.6 degrees."}},{"@type":"Question","name":"How do I find rafter length?","acceptedAnswer":{"@type":"Answer","text":"Use the Pythagorean theorem: rafter length = square root of run squared plus rise squared. Add the overhang measured along the slope."}},{"@type":"Question","name":"What is the roof pitch multiplier?","acceptedAnswer":{"@type":"Answer","text":"It converts flat footprint area to sloped roof area. For a 6:12 roof the multiplier is about 1.118."}}]}</script>
+</head>
+<body class="tool" data-tool="roof" data-depth="1">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap nav">
+<a class="brand" href="../" aria-label="JobsiteYard home"><img src="../assets/apple-touch-icon.png" alt="" width="36" height="36"><span class="brand-text"><strong>Jobsite<span>Yard</span></strong></span></a>
+<nav class="nav-links" aria-label="Main"><a href="../#tools">Calculators</a><a href="../solar-generator-picker/">Solar Picker</a><a href="../trade-software-matcher/">Software Matcher</a><a href="../#apps">Apps</a></nav>
+<a class="btn btn-amber btn-sm nav-cta" href="../#tools">Open Tools</a>
+<button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav-mobile" aria-label="Open menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+</div>
+<nav class="nav-mobile" id="nav-mobile" aria-label="Mobile"><div class="wrap"><a href="../">Home</a><a href="../#tools">Calculators</a><a href="../solar-generator-picker/">Solar Picker</a><a href="../trade-software-matcher/">Software Matcher</a><a href="../#apps">Apps</a><a href="../privacy/">Privacy</a><a class="btn btn-amber btn-block" href="../#tools">Open Tools</a></div></nav>
+</header>
+<main id="main">
+<section class="tool-hero">
+<img class="hero-bg" src="../assets/img/tool-roof.webp" alt="Wood roof rafters silhouetted against a golden sunset" width="1152" height="864" fetchpriority="high" decoding="async">
+<div class="wrap"><p class="crumbs"><a href="../">JobsiteYard</a> <span aria-hidden="true">/</span> Roof Pitch & Rafter Calculator</p><h1>Roof Pitch &amp; Rafter Calculator</h1><p class="lead">Turn rise and run into pitch, angle, rafter length and roof area.</p></div>
+</section>
+<div class="wrap tool-wrap" id="calc-anchor">
+<div class="calc" id="calc">
+<div class="calc-in"><h2>Rise &amp; run</h2><div class="fgrid"><div class="fld" ><label for="r-rise">Rise</label><div class="unit"><input id="r-rise" type="number" inputmode="decimal" min="0" step="any" value="72"><span>in</span></div></div><div class="fld" ><label for="r-run">Run</label><div class="unit"><input id="r-run" type="number" inputmode="decimal" min="0" step="any" value="144"><span>in</span></div></div><div class="fld" ><label for="r-over">Overhang (horizontal)</label><div class="unit"><input id="r-over" type="number" inputmode="decimal" min="0" step="any" value="12"><span>in</span></div></div><div class="fld" ><label for="r-foot">Building footprint area</label><div class="unit"><input id="r-foot" type="number" inputmode="decimal" min="0" step="any" value="1500"><span>sq ft</span></div></div></div><p class="hint">Measure rise and run in the same units (inches is typical).</p></div>
+<div class="calc-out" aria-live="polite"><p class="lbl">Roof pitch</p><p class="big"><span id="o-main">—</span><small>: 12</small></p>
+<div class="outs"><div class="out"><small>Angle</small><strong id="o-angle">—</strong></div><div class="out"><small>Slope class</small><strong id="o-class">—</strong></div><div class="out"><small>Common rafter (wall to ridge)</small><strong id="o-common">—</strong></div><div class="out"><small>Rafter incl. overhang</small><strong id="o-rafter">—</strong></div><div class="out"><small>Roof area multiplier</small><strong id="o-mult">—</strong></div><div class="out"><small>Est. roof surface area</small><strong id="o-area">—</strong></div></div>
+<p class="note">Rafter lengths are measured along the top edge and exclude ridge-board thickness adjustments. Roof area assumes a simple gable or hip of uniform pitch.</p></div>
+</div>
+</div>
+<section class="prose"><div class="wrap prose-grid"><article>
+<h2>How roof pitch is calculated</h2>
+<p>Roof pitch is the rise in inches for every 12 inches of horizontal run. A roof that rises 6 inches over 12 inches of run is a 6:12 pitch.</p>
+<p class="formula">Pitch = rise ÷ run × 12<br>Angle = arctan(rise ÷ run)<br>Rafter length = √(run² + rise²)<br>Area multiplier = √(1 + (rise ÷ run)²)</p>
+<h2>Pitch to angle and multiplier</h2>
+<table><thead><tr><th>Pitch</th><th>Angle</th><th>Area multiplier</th></tr></thead><tbody>
+<tr><td>2:12</td><td>9.5°</td><td>1.014</td></tr><tr><td>4:12</td><td>18.4°</td><td>1.054</td></tr><tr><td>6:12</td><td>26.6°</td><td>1.118</td></tr><tr><td>8:12</td><td>33.7°</td><td>1.202</td></tr><tr><td>10:12</td><td>39.8°</td><td>1.302</td></tr><tr><td>12:12</td><td>45.0°</td><td>1.414</td></tr></tbody></table>
+<p>Multiply the building footprint (including overhangs) by the area multiplier to estimate roof surface area for shingle orders.</p>
+<h2>Frequently asked questions</h2>
+<div class="faq"><details><summary>What does a 6/12 roof pitch mean?</summary><p>The roof rises 6 inches for every 12 inches of horizontal run, an angle of about 26.6 degrees.</p></details><details><summary>How do I find rafter length?</summary><p>Use the Pythagorean theorem: rafter length = square root of run squared plus rise squared. Add the overhang measured along the slope.</p></details><details><summary>What is the roof pitch multiplier?</summary><p>It converts flat footprint area to sloped roof area. For a 6:12 roof the multiplier is about 1.118.</p></details></div>
+</article>
+<aside class="side"><h3>More jobsite tools</h3><ul><li><a href="../concrete-calculator/">Concrete Calculator <span aria-hidden="true">→</span></a></li><li><a href="../gravel-calculator/">Gravel Calculator <span aria-hidden="true">→</span></a></li><li><a href="../asphalt-calculator/">Asphalt Paving Calculator <span aria-hidden="true">→</span></a></li><li><a href="../mulch-calculator/">Mulch Calculator <span aria-hidden="true">→</span></a></li><li><a href="../board-foot-calculator/">Board Foot & Lumber Calculator <span aria-hidden="true">→</span></a></li><li><a href="../stair-calculator/">Stair Stringer Calculator <span aria-hidden="true">→</span></a></li><li><a href="../dirt-calculator/">Dirt & Fill Calculator <span aria-hidden="true">→</span></a></li><li><a href="../solar-generator-picker/">Solar Generator Picker <span aria-hidden="true">→</span></a></li><li><a href="../trade-software-matcher/">Trade Software Matcher <span aria-hidden="true">→</span></a></li></ul></aside>
+</div></section>
+</main>
+<footer class="footer"><div class="wrap"><div class="foot-row"><a class="brand" href="../"><img src="../assets/apple-touch-icon.png" alt="" width="30" height="30"><span class="brand-text"><strong>Jobsite<span>Yard</span></strong></span></a><nav aria-label="Footer"><a href="../#tools">All calculators</a><a href="../concrete-calculator/">Concrete</a><a href="../gravel-calculator/">Gravel</a><a href="../asphalt-calculator/">Asphalt</a><a href="../roof-pitch-calculator/">Roof Pitch</a><a href="../#apps">Apps</a><a href="../privacy/">Privacy Policy</a></nav></div>
+<p class="legal">© 2026 JobsiteYard · Results are estimates for planning; verify quantities with your supplier and follow local building codes. Product links may be affiliate links.</p></div></footer>
+<script src="../assets/app.js?v=1" defer></script>
+</body>
+</html>
