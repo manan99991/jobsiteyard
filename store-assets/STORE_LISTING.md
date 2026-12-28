@@ -115,7 +115,7 @@ Jobsite math, solved fast. Concrete, gravel, stairs, roofing and more — instan
 concrete,calculator,gravel,stair,stringer,roofing,pitch,mulch,asphalt,contractor,jobsite,lumber
 ```
 
-**Support URL:** `https://jobsiteyard.com/`
+**Support URL:** `https://jobsiteyard.com/support/`
 **Marketing URL:** `https://jobsiteyard.com/`
 **Privacy Policy URL:** `https://jobsiteyard.com/privacy/`
 **Copyright:** `2026 JobsiteYard`
