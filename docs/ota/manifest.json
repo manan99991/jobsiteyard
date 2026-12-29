@@ -1,10 +1,10 @@
 {
-  "version": "1.3.0-ota.1",
-  "url": "https://jobsiteyard.com/ota/bundles/jobsiteyard-1.3.0-ota.1.zip",
-  "checksum": "ede86866d3d35bf69d4bec756d1be014d7cea59bccf622640c96559c53537ea0",
+  "version": "1.3.0-ota.2",
+  "url": "https://jobsiteyard.com/ota/bundles/jobsiteyard-1.3.0-ota.2.zip",
+  "checksum": "a4ce2160988094109ba185dd8ed3b9fe058623851f205e80e808c4e91993c5aa",
   "minNativeVersion": "1.3.0",
   "nativeVersion": "1.3",
-  "size": 800776,
-  "publishedAt": "2026-12-29T22:24:32Z",
-  "notes": "Harmless OTA test: Settings shows version 1.3.0-ota.1"
+  "size": 761797,
+  "publishedAt": "2026-12-29T22:26:48Z",
+  "notes": "Rollback test bundle: throws at startup on purpose"
 }
