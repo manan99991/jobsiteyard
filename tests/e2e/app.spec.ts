@@ -76,3 +76,42 @@ test("invalid input shows an error state", async ({ page }) => {
   await expect(page.getByTestId("result-main")).toHaveText("—");
   await expect(page.locator("[data-result-error]")).toBeVisible();
 });
+
+test("Recent records one entry per settled result, not every keystroke", async ({ page }) => {
+  await page.getByTestId("tool-concrete").click();
+  await expect(page.getByTestId("result-main")).toContainText("cu yd");
+  const len = page.locator('input[name="length"]');
+  await len.fill("");
+  await len.pressSequentially("24", { delay: 50 });
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByTestId("tab-recent").click();
+  await expect(page.getByTestId("recent-screen")).toBeVisible();
+  const items = page.getByTestId("recent-screen").locator("[data-open-tool], .list-item, li");
+  const text = await page.getByTestId("recent-screen").innerText();
+  expect((text.match(/Concrete/g) || []).length).toBe(1);
+  expect(await items.count()).toBeGreaterThan(0);
+});
+
+test("opening a tool without editing does not add to Recent", async ({ page }) => {
+  await page.getByTestId("tool-gravel").click();
+  await expect(page.getByTestId("result-card")).toBeVisible();
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByTestId("tab-recent").click();
+  await expect(page.getByTestId("recent-screen")).not.toContainText("Gravel");
+});
+
+test("content scrolls clear of the tab bar and a banner", async ({ page }) => {
+  await page.getByTestId("tool-concrete").click();
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty("--ad-h", "60px");
+    document.documentElement.classList.add("has-ad");
+  });
+  const scroller = page.getByTestId("tool-screen");
+  await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  const tabTop = await page.locator("#tabbar").evaluate((el) => el.getBoundingClientRect().top);
+  await page.locator("details.how summary").click();
+  await scroller.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  const lastBottom = await page.locator("#calc").evaluate((el) => el.getBoundingClientRect().bottom);
+  // last content must end at least a banner height above the tab bar
+  expect(lastBottom).toBeLessThanOrEqual(tabTop - 60 + 1);
+});

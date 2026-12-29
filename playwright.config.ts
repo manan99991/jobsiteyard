@@ -17,6 +17,13 @@ export default defineConfig({
   },
   projects: [
     {
+      name: "iphone-webkit",
+      use: {
+        ...devices["iPhone 14"],
+        browserName: "webkit",
+      },
+    },
+    {
       name: "iphone",
       use: {
         ...devices["iPhone 12"],

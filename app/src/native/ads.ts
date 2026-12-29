@@ -29,6 +29,9 @@ let started = false;
 let bannerVisible = false;
 let lastMargin = -1;
 let consentReady: Promise<{ npa: boolean; canRequest: boolean }> | null = null;
+let wantBanner = false;
+let listenersAdded = false;
+let showSeq = 0;
 
 function ssGet(k: string): string | null {
   try {
@@ -55,6 +58,8 @@ function admob(): AdMobPlugin | null {
 }
 
 function isDebug(): boolean {
+  // VITE_ADS_TEST=1 forces Google's test ad units (used for device-farm QA builds).
+  if ((import.meta as unknown as { env?: Record<string, string> }).env?.VITE_ADS_TEST === "1") return true;
   return Boolean((Capacitor as unknown as { DEBUG?: boolean }).DEBUG);
 }
 
@@ -64,10 +69,22 @@ function adUnit(): string | null {
   return isDebug() ? UNITS[p].test : UNITS[p].live;
 }
 
+function safeBottomInset(): number {
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:fixed;left:0;bottom:0;width:0;visibility:hidden;pointer-events:none;height:env(safe-area-inset-bottom, 0px);";
+  document.body.appendChild(probe);
+  const h = probe.getBoundingClientRect().height || 0;
+  probe.remove();
+  return Math.round(h);
+}
+
+// Distance from the bottom safe-area edge to the top of the tab bar. Both native plugins measure the
+// margin from the safe area (iOS safeAreaLayoutGuide; Android adds the system-bar inset itself), so
+// the home-indicator / nav-bar inset must not be counted twice.
 function tabAndSafeMargin(): number {
   const tab = document.getElementById("tabbar");
-  const tabH = tab ? Math.round(tab.getBoundingClientRect().height) : 64;
-  return Math.max(56, tabH);
+  const tabH = tab ? Math.round(tab.getBoundingClientRect().height) : 58;
+  return Math.max(48, tabH - safeBottomInset());
 }
 
 function setAdPad(h: number): void {
@@ -138,8 +155,12 @@ export async function showCalculatorBanner(): Promise<void> {
     setAdPad(0);
     return;
   }
+  wantBanner = true;
+  const seq = ++showSeq;
   await initAds();
   const consent = consentReady ? await consentReady : { npa: false, canRequest: true };
+  // The user may have left the calculator while consent / init was still running.
+  if (!wantBanner || seq !== showSeq) return;
   if (!consent.canRequest) {
     setAdPad(0);
     return;
@@ -148,8 +169,15 @@ export async function showCalculatorBanner(): Promise<void> {
   if (bannerVisible && lastMargin === margin) return;
   lastMargin = margin;
   try {
-    await AdMob.addListener("bannerAdSizeChanged", (size) => setAdPad(size?.height || 0));
-    await AdMob.addListener("bannerAdFailedToLoad", () => setAdPad(0));
+    if (!listenersAdded) {
+      listenersAdded = true;
+      await AdMob.addListener("bannerAdSizeChanged", (size) => setAdPad(wantBanner ? size?.height || 0 : 0));
+      await AdMob.addListener("bannerAdFailedToLoad", () => setAdPad(0));
+    }
+    if (bannerVisible) {
+      await AdMob.removeBanner().catch(() => undefined);
+      bannerVisible = false;
+    }
     await AdMob.showBanner({
       adId: unit,
       adSize: "ADAPTIVE_BANNER",
@@ -159,6 +187,7 @@ export async function showCalculatorBanner(): Promise<void> {
       npa: consent.npa,
     });
     bannerVisible = true;
+    if (!wantBanner) await hideBanner();
   } catch {
     setAdPad(0);
     bannerVisible = false;
@@ -166,6 +195,8 @@ export async function showCalculatorBanner(): Promise<void> {
 }
 
 export async function hideBanner(): Promise<void> {
+  wantBanner = false;
+  showSeq++;
   const AdMob = admob();
   setAdPad(0);
   bannerVisible = false;

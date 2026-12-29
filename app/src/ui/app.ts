@@ -477,14 +477,31 @@ function setResult(main: string, rows: [string, string][], warn = "", error = fa
   if (errEl) errEl.hidden = !error;
 }
 
+// Recent is written once the numbers settle (not on every keystroke), and not for the untouched
+// defaults shown when a tool first opens.
+let suppressHistory = false;
+let pendingHistory: { toolId: ToolId; title: string; summary: string } | null = null;
+let historyTimer = 0;
+
+function flushHistory(): void {
+  window.clearTimeout(historyTimer);
+  const p = pendingHistory;
+  pendingHistory = null;
+  if (!p) return;
+  const stamp = `${p.toolId}|${p.summary}`;
+  if (stamp !== historyStamp) {
+    historyStamp = stamp;
+    pushHistory(p);
+  }
+}
+
 function record(toolId: ToolId, title: string, summary: string, detail: string, payload: unknown): void {
   lastShare = { title: `${title} — JobsiteYard`, text: `${title}\n${summary}\n${detail}` };
   lastSave = { toolId, title, summary, detail, payload };
-  const stamp = `${toolId}|${summary}`;
-  if (stamp !== historyStamp) {
-    historyStamp = stamp;
-    pushHistory({ toolId, title, summary });
-  }
+  if (suppressHistory) return;
+  pendingHistory = { toolId, title, summary };
+  window.clearTimeout(historyTimer);
+  historyTimer = window.setTimeout(flushHistory, 1500);
 }
 
 function compute(form: HTMLFormElement, id: ToolId): void {
@@ -761,10 +778,16 @@ function bindTool(id: ToolId): void {
       });
     });
   });
-  run();
+  suppressHistory = true;
+  try {
+    run();
+  } finally {
+    suppressHistory = false;
+  }
 }
 
 function render(): void {
+  flushHistory();
   settings = loadSettings();
   const screen = current();
   let body = "";
@@ -948,6 +971,9 @@ export function startApp(el: HTMLElement): void {
     render();
   });
   onHardwareBack(() => pop());
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushHistory();
+  });
   bindSwipeBack();
   render();
 }
