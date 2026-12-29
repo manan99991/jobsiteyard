@@ -298,7 +298,8 @@
   var mb = $(".menu-btn"), nm = $("#nav-mobile");
   if (mb && nm) mb.addEventListener("click", function () { var o = nm.classList.toggle("open"); mb.setAttribute("aria-expanded", o ? "true" : "false"); });
   if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
-    var depth = document.body.getAttribute("data-depth") === "1" ? "../" : "./";
+    var dd = parseInt(document.body.getAttribute("data-depth") || "0", 10) || 0;
+    var depth = dd > 0 ? "../".repeat(dd) : "./";
     window.addEventListener("load", function () { navigator.serviceWorker.register(depth + "sw.js").catch(function () {}); });
   }
 
