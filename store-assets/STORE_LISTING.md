@@ -12,51 +12,87 @@ App ID / bundle ID: `com.jobsiteyard.app` · Version 1.0.0 (Android versionCode 
 |---|---|
 | `play-store-icon-512.png` | Google Play app icon, 512×512, 32-bit PNG (no alpha) |
 | `play-store-feature-graphic-1024x500.png` | Google Play feature graphic, 1024×500, no alpha |
-| `screenshots/01-android-home-1080x1920.png` … `05-android-software-1080x1920.png` | Google Play phone screenshots (1080×1920) |
-| `screenshots/01-iphone-home-1290x2796.png` … `05-iphone-software-1290x2796.png` | App Store 6.7"/6.9" iPhone screenshots (1290×2796) |
+| `screenshots/01-android-concrete-1080x1920.png` … `08-android-solar-1080x1920.png` | Google Play phone screenshots (1080×1920) |
+| `screenshots/01-androidtab-concrete-1536x2048.png` … `08-androidtab-solar-1536x2048.png` | Google Play 7" and 10" tablet screenshots (1536×2048) |
+| `screenshots/01-iphone-concrete-1290x2796.png` … `08-iphone-solar-1290x2796.png` | App Store 6.7"/6.9" iPhone screenshots (1290×2796) |
+| `screenshots/01-ipad-concrete-2048x2732.png` … `08-ipad-solar-2048x2732.png` | App Store 13" iPad screenshots (2048×2732) |
 | `../ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png` | App Store icon 1024×1024 (already in the Xcode project) |
 
-Screenshot order: Home · Concrete Calculator · Stair Stringer Calculator · Solar Generator Picker · Trade Software Matcher.
+Screenshot order (all devices): Concrete · All 10 tools · Stair stringer · Roof pitch · Gravel · Dirt & fill · Board foot · Solar generator picker. Each shows the real app screen in a device frame under one benefit headline.
+
+**Target search keywords:** construction calculator, concrete calculator, cement calculator, stair calculator, stair stringer calculator, roof pitch calculator, rafter calculator, gravel calculator, cubic yard calculator, dirt / fill calculator, mulch calculator, asphalt calculator, board foot / lumber calculator, solar generator calculator, contractor calculator app.
 
 ---
 
 ## Google Play Console
 
-**App name** (max 30): `JobsiteYard: Contractor Tools`
+**App name** (max 30): `JobsiteYard: Construction Calc`
 
 **Short description** (max 80):
 ```
-Concrete, gravel, stair & roofing calculators plus solar and software pickers.
+Concrete, stair, roof pitch & gravel calculator for contractors. Works offline.
 ```
 
 **Full description** (max 4000):
 ```
-JobsiteYard puts the jobsite math contractors and DIYers do every day in one fast, free app — and it works offline.
+JobsiteYard is a free construction calculator app for contractors, builders and DIYers. Get concrete yards, gravel tons, stair stringer layouts, roof pitch and more in seconds, right on the jobsite, even with no signal.
 
-CALCULATORS
-• Concrete Calculator — slabs, footings, columns/sonotubes and stairs in cubic yards and cubic feet, with 80 lb and 60 lb bag counts and ready-mix cost.
-• Gravel Calculator — tons and cubic yards for driveways, pads and paths.
-• Asphalt Calculator — tons of hot mix by area and thickness.
-• Dirt & Fill Calculator — cubic yards, tons and truckloads, with swell/compaction allowance.
-• Mulch Calculator — cubic yards and bags for beds and landscaping.
-• Board Foot Calculator — lumber board feet and cost.
-• Roof Pitch Calculator — pitch, slope, angle and roof area multiplier from rise and run.
-• Stair Stringer Calculator — step count, exact riser height, total run and stringer length.
+10 TOOLS IN ONE APP
 
-PICKERS
-• Solar Generator Picker — choose the devices you need to run and the hours per day to get the right watt-hour tier and matching portable power stations.
-• Trade Software Matcher — answer three quick questions about your trade, crew size and top need to see a side-by-side of field-service software.
+CONCRETE CALCULATOR
+• Slabs, footings, columns/sonotubes and stairs
+• Cubic yards and cubic feet, plus 80 lb and 60 lb bag counts
+• Ready-mix cost estimate with a waste allowance
+
+STAIR STRINGER CALCULATOR
+• Step count and exact riser height from total rise
+• Treads, total run, stringer length and stair angle
+
+ROOF PITCH CALCULATOR
+• Rise and run to roof pitch (X:12) and angle in degrees
+• Common rafter length, rafter with overhang and roof area multiplier
+
+GRAVEL CALCULATOR
+• Cubic yards and tons of gravel, crushed stone or rock
+• Driveways, pads and paths, with a compaction allowance
+
+DIRT & FILL CALCULATOR
+• Cubic yards, tons and dump-truck loads
+• Swell and shrinkage factors for excavation and backfill
+
+ASPHALT CALCULATOR
+• Tons of hot-mix asphalt by area and thickness
+• Typical cost range for driveways and parking lots
+
+MULCH CALCULATOR
+• Cubic yards of mulch for beds and landscaping
+• How many 2 cu ft or 3 cu ft bags to buy
+
+BOARD FOOT CALCULATOR
+• Lumber board feet from thickness, width, length and quantity
+• Estimated lumber cost and total linear feet
+
+SOLAR GENERATOR PICKER
+• Check the tools and devices you need to run, and for how long
+• Get the watt-hours you need and a matching portable power station size
+
+TRADE SOFTWARE MATCHER
+• Answer 3 quick questions about your trade, crew size and top need
+• Compare field service software side by side
 
 BUILT FOR THE JOBSITE
-• Works offline — every tool is bundled in the app, so it works with no signal.
-• Instant answers — results update as you type.
-• No account, no sign-up.
-• Clean, large controls that are easy to use with gloves-off hands on a phone.
+• Works offline: every calculator is built into the app
+• Results update instantly as you type
+• No account and no sign-up
+• Big, clear controls that are easy to use on the job
 
-Results are estimates for planning. Verify quantities with your supplier and follow local building codes.
+Made for concrete contractors, framers, roofers, landscapers, excavation and paving crews, remodelers, handymen and weekend DIY projects.
+
+Download JobsiteYard and get your next material estimate in seconds.
+
+Results are estimates for planning. Confirm quantities with your supplier and follow local building codes.
 
 Questions or feedback: support@jobsiteyard.com
-Privacy policy: https://jobsiteyard.com/privacy/
 ```
 
 **Category:** Tools (alternative: Productivity)
@@ -97,22 +133,24 @@ First release of JobsiteYard: 8 jobsite calculators, a solar generator picker an
 
 ## App Store Connect
 
-**Name** (max 30): `JobsiteYard: Contractor Tools`
-**Subtitle** (max 30): `Concrete, stair & solar tools`
+**Name** (max 30): `JobsiteYard: Construction Calc`
+**Subtitle** (max 30): `Concrete, Stair & Roof Pitch`
 **Bundle ID:** `com.jobsiteyard.app` · **SKU:** `jobsiteyard-ios-001`
 **Primary language:** English (U.S.)
 **Primary category:** Utilities · **Secondary category:** Productivity
 
 **Promotional text** (max 170):
 ```
-Jobsite math, solved fast. Concrete, gravel, stairs, roofing and more — instant answers, online or off. No account needed.
+Free construction calculators for concrete, stairs, roof pitch, gravel, dirt and lumber. Instant answers on the jobsite — works offline, no sign-up.
 ```
 
-**Description:** use the Google Play full description above.
+**Description:** same text as the Google Play full description above.
+
+Keywords skip words already in the name and subtitle (Apple indexes those automatically), so `concrete`, `stair`, `roof`, `pitch` and `construction` are covered without repeating them.
 
 **Keywords** (max 100 characters, comma-separated, no spaces):
 ```
-concrete,calculator,gravel,stair,stringer,roofing,pitch,mulch,asphalt,contractor,jobsite,lumber
+calculator,cement,gravel,stringer,rafter,cubic,yard,mulch,asphalt,dirt,fill,lumber,solar,contractor
 ```
 
 **Support URL:** `https://jobsiteyard.com/support/`
