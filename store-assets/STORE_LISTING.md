@@ -106,7 +106,7 @@ Questions or feedback: support@jobsiteyard.com
 - Is all of the user data collected by your app encrypted in transit? Not applicable (no data collected).
 - Do you provide a way for users to request that their data is deleted? Not applicable (no data collected; no accounts).
 - Result: listing shows **"No data collected"** and **"No data shared with third parties."**
-- Notes: all calculations run on-device. The app bundles its pages and scripts; it does not require internet, has no analytics, no ads, no accounts. Outbound links (for example product or software websites) open in the browser, and those sites have their own policies.
+- Notes: all calculations run on-device. The app bundles its pages and scripts; it does not require internet, has no analytics and no accounts; the native apps show Google AdMob banner ads (with UMP consent and, on iOS, App Tracking Transparency). Outbound links (for example product or software websites) open in the browser, and those sites have their own policies.
 
 ### Content rating (IARC questionnaire)
 - Category: **Utility, Productivity, Communication, or Other**
