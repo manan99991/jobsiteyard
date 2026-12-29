@@ -1,0 +1,75 @@
+name: iOS Simulator Build (Appetize)
+
+# Manual only. Builds an unsigned iOS Simulator .app (arm64 + x86_64) for device-cloud testing
+# such as Appetize, using Google's test ad units. Does not touch signing, TestFlight or the App Store.
+on:
+  workflow_dispatch:
+    inputs:
+      test_ads:
+        description: "Use Google test ad unit IDs"
+        type: boolean
+        default: true
+
+concurrency:
+  group: ios-simulator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    name: Build iOS Simulator app
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build the native app web bundle
+        env:
+          VITE_ADS_TEST: ${{ inputs.test_ads && '1' || '' }}
+        run: npm run build:app
+
+      - name: Sync web bundle into the iOS project
+        run: npx cap sync ios
+
+      - name: Install CocoaPods
+        working-directory: ios/App
+        run: |
+          pod --version || sudo gem install cocoapods
+          pod install --repo-update
+
+      - name: Build for iOS Simulator (unsigned, arm64 + x86_64)
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App \
+            -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO EXCLUDED_ARCHS="" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -n 40
+
+      - name: Package JobsiteYard-sim.zip
+        run: |
+          APP="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+          test -d "$APP"
+          echo "Bundle ID: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")"
+          echo "Version: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist") ($(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist"))"
+          lipo -info "$APP/App"
+          for f in "$APP"/Frameworks/*.framework; do n=$(basename "$f" .framework); lipo -info "$f/$n" || true; done
+          mkdir -p out
+          cd "$(dirname "$APP")" && ditto -c -k --sequesterRsrc --keepParent App.app "$GITHUB_WORKSPACE/out/JobsiteYard-sim.zip"
+          ls -la "$GITHUB_WORKSPACE/out"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JobsiteYard-sim
+          path: out/JobsiteYard-sim.zip
+          if-no-files-found: error
+          retention-days: 30
