@@ -1993,6 +1993,7 @@ function bind(): void {
       openTool(el.dataset.openTool as ToolId);
     });
     el.addEventListener("keydown", (e) => {
+      if (e.target !== el) return;
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         openTool(el.dataset.openTool as ToolId);
@@ -2010,7 +2011,11 @@ function bind(): void {
         btn.innerHTML = on ? ICONS.starF : ICONS.star;
         btn.setAttribute("aria-label", on ? "Remove from favorites" : "Add to favorites");
         toast(on ? "Added to favorites" : "Removed from favorites");
-      } else render();
+      } else {
+        const restoreFocus = document.activeElement === btn;
+        render();
+        if (restoreFocus) root.querySelector<HTMLButtonElement>(`[data-fav-toggle="${id}"]`)?.focus({ preventScroll: true });
+      }
     });
   });
   root.querySelector("[data-fav-edit]")?.addEventListener("click", () => {

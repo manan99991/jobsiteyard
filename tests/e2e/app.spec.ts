@@ -411,3 +411,19 @@ test("settings has one contact support row", async ({ page }) => {
   await expect(row).toContainText("Contact support");
   await expect(row).toContainText("support@jobsiteyard.com");
 });
+
+test("favorite keys toggle only the star and keep focus on it", async ({ page }) => {
+  const card = page.getByTestId("tool-mulch");
+  const star = card.locator("[data-fav-toggle]");
+  await expect(star).toHaveAccessibleName("Add to favorites");
+  await star.focus();
+  for (const [key, pinned] of [["Enter", true], ["Space", false]] as const) {
+    await page.keyboard.press(key);
+    await expect(page.getByTestId("fav-mulch")).toHaveCount(pinned ? 1 : 0);
+    await expect(star).toBeFocused();
+    await expect(star).toHaveAccessibleName(pinned ? "Remove from favorites" : "Add to favorites");
+    await expect(page).toHaveURL(/#\/tools$/);
+  }
+  await card.press("Enter");
+  await expect(page.getByTestId("calc-btn")).toBeVisible();
+});
