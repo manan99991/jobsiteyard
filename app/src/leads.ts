@@ -6,6 +6,19 @@ export const LEAD_ENDPOINT = "https://formsubmit.co/ajax/80d4e7c60a9b2b49782177c
 /** Web3Forms is the primary sender. The access key is public by design and selects the destination inbox. Empty until the key is issued. */
 export const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
 export const WEB3FORMS_ACCESS_KEY = "c58a5464-a465-4d75-bd46-1e30d9581a5d";
+
+/** Local previews (vite preview on 127.0.0.1, or localhost with a dev port) must never send real leads. Native apps use https://localhost or capacitor://localhost with no port, so they are not blocked. */
+export function localPreviewBlocksForms(): boolean {
+  if (typeof location === "undefined") return false;
+  // Playwright sets navigator.webdriver. Those requests are intercepted by the test fixture, so the mocked lead tests can still exercise delivery.
+  if (typeof navigator !== "undefined" && navigator.webdriver) return false;
+  const host = location.hostname;
+  const port = location.port;
+  if (host === "127.0.0.1" || host === "::1" || host === "[::1]") return true;
+  if (host === "localhost" && port !== "" && port !== "80" && port !== "443") return true;
+  return false;
+}
+
 export const SUPPORT_EMAIL = "support@jobsiteyard.com";
 
 type FormOverride = { web3Key?: string; web3Url?: string; formsubmit?: string };
@@ -264,6 +277,7 @@ export async function sendLead(id: string): Promise<Lead | null> {
 }
 
 async function postJson(url: string, data: Record<string, string>, formsubmit = false): Promise<{ ok: boolean; message: string }> {
+  if (localPreviewBlocksForms()) return { ok: false, message: "local preview blocked form delivery" };
   try {
     if (Capacitor.isNativePlatform()) {
       const res = await CapacitorHttp.request({

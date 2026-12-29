@@ -527,8 +527,7 @@ function renderSettings(): string {
         <button type="button" class="setting link" data-privacy-choices data-testid="ad-privacy">${ico("gray", ICONS.shield)}<span>Ad &amp; privacy choices</span>${ICONS.chev}</button>
         <button type="button" class="setting link" data-legal="privacy">${ico("gray", ICONS.doc)}<span>Privacy policy</span>${ICONS.chev}</button>
         <button type="button" class="setting link" data-legal="terms">${ico("gray", ICONS.doc)}<span>Terms of use</span>${ICONS.chev}</button>
-        <button type="button" class="setting link" data-support>${ico("green", ICONS.mail)}<span>Contact support</span>${ICONS.chev}</button>
-        <div class="setting"><span>Email</span><a href="mailto:support@jobsiteyard.com" data-testid="settings-email">support@jobsiteyard.com</a></div>
+        <a class="setting link" href="mailto:support@jobsiteyard.com" data-testid="settings-email">${ico("green", ICONS.mail)}<span class="s-copy"><span>Contact support</span><small>support@jobsiteyard.com</small></span>${ICONS.chev}</a>
         <button type="button" class="setting link" data-rate>${ico("red", ICONS.heart)}<span>Rate the app</span>${ICONS.chev}</button>
       </div>
       <p class="foot" data-version-row>JobsiteYard <span data-testid="app-version" data-version-tap>${APP_VERSION}</span> · <a href="https://jobsiteyard.com/" data-ext="https://jobsiteyard.com/">jobsiteyard.com</a></p>

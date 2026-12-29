@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures";
 
 const TOOLS = ["concrete", "gravel", "asphalt", "dirt", "mulch", "stairs", "roof", "boardfoot", "solar", "software"] as const;
 const LIVE = ["solar", "software"];
@@ -273,6 +273,11 @@ async function fillQuote(page: Page) {
 
 test("get-quotes flow sends a lead with consent details", async ({ page }) => {
   let body: Record<string, string> = {};
+  await page.route("https://api.web3forms.com/**", async (route) => {
+    if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
+    body = route.request().postDataJSON();
+    await route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ success: true, message: "ok" }) });
+  });
   await page.route("https://formsubmit.co/**", async (route) => {
     if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } });
     body = route.request().postDataJSON();
@@ -294,6 +299,7 @@ test("get-quotes flow sends a lead with consent details", async ({ page }) => {
 });
 
 test("a lead that cannot be sent is kept and reported honestly", async ({ page }) => {
+  await page.route("https://api.web3forms.com/**", (route) => route.abort());
   await page.route("https://formsubmit.co/**", (route) => route.abort());
   await fillQuote(page);
   await page.getByTestId("quote-send").click();
@@ -375,4 +381,33 @@ test("confirmation fallback email is a mailto link", async ({ page }) => {
   const href = await link.getAttribute("href");
   expect(href || "").toContain("subject=");
   expect(href || "").not.toContain("${");
+});
+
+test("haptics toggle shows orange when on and gray when off", async ({ page }) => {
+  await page.getByTestId("tab-settings").click();
+  const toggle = page.getByTestId("setting-haptics");
+  await expect(toggle).toBeChecked();
+  await expect(toggle).toHaveCSS("background-color", "rgb(255, 107, 26)");
+  await toggle.click();
+  await page.waitForTimeout(300);
+  await expect(toggle).not.toBeChecked();
+  const off = await toggle.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(off).not.toBe("rgb(255, 107, 26)");
+  await page.getByRole("radio", { name: "Dark" }).click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  const offDark = await toggle.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(offDark).not.toBe("rgb(255, 107, 26)");
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await expect(toggle).toHaveCSS("background-color", "rgb(255, 107, 26)");
+});
+
+test("settings has one contact support row", async ({ page }) => {
+  await page.getByTestId("tab-settings").click();
+  await expect(page.getByText("Contact support")).toHaveCount(1);
+  await expect(page.getByTestId("settings-screen").getByText("Email", { exact: true })).toHaveCount(0);
+  const row = page.getByTestId("settings-email");
+  await expect(row).toHaveAttribute("href", "mailto:support@jobsiteyard.com");
+  await expect(row).toContainText("Contact support");
+  await expect(row).toContainText("support@jobsiteyard.com");
 });
