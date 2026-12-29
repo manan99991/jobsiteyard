@@ -1,6 +1,6 @@
 {
   "name": "jobsiteyard",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "description": "JobsiteYard website and native iOS/Android apps",
   "private": true,
   "scripts": {
@@ -24,6 +24,7 @@
     "@capacitor/browser": "^7.0.5",
     "@capacitor/cli": "^7.6.11",
     "@capacitor/core": "^7.6.11",
+    "@capacitor/filesystem": "^7.1.9",
     "@capacitor/haptics": "^7.0.5",
     "@capacitor/ios": "^7.6.11",
     "@capacitor/keyboard": "^7.0.6",

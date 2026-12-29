@@ -1,12 +1,18 @@
 import type { ToolId } from "./data/tools";
 import type { UnitSystem } from "./math/units";
 
+export type Appearance = "auto" | "light" | "dark";
+
 export interface Settings {
   units: UnitSystem;
   wastePct: number;
   readyMixPrice: number;
   haptics: boolean;
+  appearance: Appearance;
+  favorites: ToolId[];
 }
+
+export const ALL_TOOL_IDS: ToolId[] = ["concrete", "gravel", "asphalt", "dirt", "mulch", "stairs", "roof", "boardfoot", "solar", "software"];
 
 export interface SavedJob {
   id: string;
@@ -15,6 +21,7 @@ export interface SavedJob {
   summary: string;
   detail: string;
   payload: unknown;
+  folder?: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -36,6 +43,8 @@ export const DEFAULT_SETTINGS: Settings = {
   wastePct: 10,
   readyMixPrice: 160,
   haptics: true,
+  appearance: "auto",
+  favorites: ["concrete", "stairs", "roof", "gravel", "boardfoot"],
 };
 
 function read<T>(key: string, fallback: T): T {
@@ -70,6 +79,8 @@ export function loadSettings(): Settings {
     wastePct: Number.isFinite(s.wastePct) ? s.wastePct : DEFAULT_SETTINGS.wastePct,
     readyMixPrice: Number.isFinite(s.readyMixPrice) ? s.readyMixPrice : DEFAULT_SETTINGS.readyMixPrice,
     haptics: s.haptics !== false,
+    appearance: s.appearance === "light" || s.appearance === "dark" ? s.appearance : "auto",
+    favorites: Array.isArray(s.favorites) ? s.favorites.filter((f) => ALL_TOOL_IDS.includes(f)) : [...DEFAULT_SETTINGS.favorites],
   };
 }
 
@@ -96,6 +107,32 @@ export function renameSaved(id: string, title: string): SavedJob[] {
   const items = loadSaved().map((j) => (j.id === id ? { ...j, title: title.trim() || j.title, updatedAt: Date.now() } : j));
   persistSaved(items);
   return items;
+}
+
+export function moveSaved(id: string, folder: string | undefined): SavedJob[] {
+  const items = loadSaved().map((j) => (j.id === id ? { ...j, folder: folder || undefined } : j));
+  persistSaved(items);
+  return items;
+}
+
+const FOLDERS_KEY = "jsy.folders.v1";
+
+/** Project folders: ones the user created plus any still used by a saved job. */
+export function loadFolders(): string[] {
+  const made = readList<string>(FOLDERS_KEY).filter((f) => typeof f === "string" && f.trim());
+  const used = loadSaved().map((j) => j.folder).filter((f): f is string => Boolean(f));
+  return Array.from(new Set([...made, ...used]));
+}
+
+export function addFolder(name: string): void {
+  const n = name.trim().slice(0, 40);
+  if (!n) return;
+  write(FOLDERS_KEY, Array.from(new Set([...readList<string>(FOLDERS_KEY), n])));
+}
+
+export function deleteFolder(name: string): void {
+  write(FOLDERS_KEY, readList<string>(FOLDERS_KEY).filter((f) => f !== name));
+  persistSaved(loadSaved().map((j) => (j.folder === name ? { ...j, folder: undefined } : j)));
 }
 
 export function deleteSaved(id: string): SavedJob[] {

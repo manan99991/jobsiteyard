@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96" fill="none"><defs><linearGradient id="g_mulch" x1="0" y1="0" x2="96" y2="96" gradientUnits="userSpaceOnUse"><stop stop-color="#BFE38F"/><stop offset="1" stop-color="#6FAE45"/></linearGradient></defs><rect width="96" height="96" rx="26" fill="url(#g_mulch)"/><rect x="1" y="1" width="94" height="94" rx="25" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="2"/><g transform="translate(16 16)">
+  <path d="M6 44 H58 V54 Q32 58 6 54 Z" fill="#8A4E2B" stroke="#14171C" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M12 47 l4 1 M22 50 l3 -2 M30 47 l4 2 M41 50 l3 -2 M49 47 l4 1 M17 53 l3 -1 M36 53 l4 1" stroke="#D9965E" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M32 44 V26" stroke="#14171C" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M32 32 C24 32 17 26 16 17 C25 17 31 22 32 32 Z" fill="#3FA34D" stroke="#14171C" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M32 27 C33 18 40 11 49 11 C49 20 42 27 32 27 Z" fill="#7BD35A" stroke="#14171C" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></g></svg>
