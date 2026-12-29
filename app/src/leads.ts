@@ -252,6 +252,10 @@ let flushing = false;
 export async function sendLead(id: string): Promise<Lead | null> {
   const lead = getLead(id);
   if (!lead || lead.status === "sent") return lead;
+  // Retries read persisted records directly, without the form's checkbox validation.
+  if (lead.consentAgree !== true || lead.consentShare !== true) {
+    return update(id, { status: "failed", lastError: "Consent missing. Please submit a new request." });
+  }
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
     return update(id, { status: "queued", lastError: "offline" });
   }
