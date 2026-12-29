@@ -1,4 +1,4 @@
-const CACHE = "jobsiteyard-v5";
+const CACHE = "jobsiteyard-v6";
 const ASSETS = [
  "./",
  "./404.html",

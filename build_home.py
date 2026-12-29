@@ -24,7 +24,7 @@ PLAY = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path
 def badges(p):
     return f'''<div class="badges">
 <a class="store-badge" href="{p}#apps" aria-label="Download for iOS — coming soon">{APPLE}<span><small>Coming soon on the</small><strong>App Store</strong></span></a>
-<a class="store-badge" href="{p}#apps" aria-label="Download for Android — coming soon">{PLAY}<span><small>Coming soon on</small><strong>Google Play</strong></span></a>
+<a class="store-badge" href="https://play.google.com/store/apps/details?id=com.jobsiteyard.app" aria-label="Download JobsiteYard on Google Play">{PLAY}<span><small>Get it on</small><strong>Google Play</strong></span></a>
 </div>'''
 
 def header(p, current=""):
@@ -185,7 +185,7 @@ def home():
 </div></section>
 
 <section class="section apps" id="apps"><img class="apps-bg" src="assets/img/hero-jobsite.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"><div class="wrap">
-<div><span class="pill-soon">Coming soon</span><h2>JobsiteYard for iOS &amp; Android</h2><p>All 10 tools in your pocket, fully offline on the jobsite. The mobile apps are built and coming soon to the App Store and Google Play.</p>
+<div><span class="pill-soon">Available on Android</span><h2>JobsiteYard for iOS &amp; Android</h2><p>All 10 tools in your pocket, fully offline on the jobsite. Download now on Google Play. The iPhone app is coming soon to the App Store.</p>
 {badges(p)}</div>
 <img class="icon-big" src="assets/apple-touch-icon.png" alt="JobsiteYard app icon" width="150" height="150" loading="lazy">
 </div></section>
