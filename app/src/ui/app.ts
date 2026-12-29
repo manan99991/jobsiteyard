@@ -21,6 +21,7 @@ import {
 } from "../math/units";
 import { adDiagnostics, hideBanner, privacyChoicesRequired, setKeyboardOpen, showCalculatorBanner, showPrivacyChoices } from "../native/ads";
 import { initKeyboardWatch, isKeyboardOpen, onKeyboardChange } from "../native/keyboard";
+import { otaDiagnostics } from "../native/ota";
 import { APP_VERSION, haptic, hideKeyboard, onHardwareBack, openExternal, platform, rateApp, setChrome, sharePdf, shareText } from "../native/bridge";
 import { PRIVACY_HTML, TERMS_HTML } from "../legal";
 import {
@@ -2186,7 +2187,11 @@ function bind(): void {
       const pre = root.querySelector("[data-testid=ad-diag]") as HTMLElement | null;
       if (pre) {
         const leads = loadLeads();
-        pre.textContent = "Ad diagnostics\n" + adDiagnostics() + `\n--\nquote requests: ${leads.length} (${leads.filter((l) => l.status !== "sent").length} unsent)${leads[0]?.lastError ? "\nlast lead error: " + leads[0].lastError : ""}`;
+        const base = "Ad diagnostics\n" + adDiagnostics() + `\n--\nquote requests: ${leads.length} (${leads.filter((l) => l.status !== "sent").length} unsent)${leads[0]?.lastError ? "\nlast lead error: " + leads[0].lastError : ""}`;
+        pre.textContent = base;
+        void otaDiagnostics().then((line) => {
+          pre.textContent = `${base}\n--\n${line}`;
+        });
         pre.hidden = false;
         pre.scrollIntoView({ block: "nearest" });
       }
