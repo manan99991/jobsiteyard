@@ -5,7 +5,7 @@ import type { ToolId } from "./data/tools";
 export const LEAD_ENDPOINT = "https://formsubmit.co/ajax/80d4e7c60a9b2b49782177cb194f06a1";
 /** Web3Forms is the primary sender. The access key is public by design and selects the destination inbox. Empty until the key is issued. */
 export const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
-export const WEB3FORMS_ACCESS_KEY = "";
+export const WEB3FORMS_ACCESS_KEY = "c58a5464-a465-4d75-bd46-1e30d9581a5d";
 export const SUPPORT_EMAIL = "support@jobsiteyard.com";
 
 type FormOverride = { web3Key?: string; web3Url?: string; formsubmit?: string };
