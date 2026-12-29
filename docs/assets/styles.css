@@ -301,3 +301,12 @@ html.is-app .app-only{display:inline}
 html.is-app .web-only,html.is-app .badges,html.is-app #apps,html.is-app .pill-soon,html.is-app a[href$="#apps"]{display:none!important}
 #ad-privacy-choices[hidden]{display:none}
 html.has-ad body{padding-bottom:calc(var(--ad-h,0px) + env(safe-area-inset-bottom,0px))}
+
+/* Guides */
+.guide-list{list-style:none;padding:0;margin:1rem 0 0;display:grid;gap:.75rem}
+.guide-list li{border:1px solid rgba(148,163,184,.22);border-radius:14px;padding:1rem 1.1rem}
+.guide-list li a{font-weight:600;font-size:1.05rem}
+.guide-list li p{margin:.3rem 0 0;opacity:.8}
+.guide-link{margin-top:1.25rem}
+.prose ol,.prose ul{padding-left:1.25rem}
+.prose li{margin:.3rem 0}
