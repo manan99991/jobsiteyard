@@ -301,4 +301,102 @@
     var depth = document.body.getAttribute("data-depth") === "1" ? "../" : "./";
     window.addEventListener("load", function () { navigator.serviceWorker.register(depth + "sw.js").catch(function () {}); });
   }
+
+  /* Support form: stay on the page. Web3Forms first, then FormSubmit, then an email fallback. */
+  (function () {
+    var form = document.querySelector("form.support-form");
+    if (!form) return;
+    function cfg() {
+      var c = window.JSY_FORMS || {};
+      return {
+        web3Endpoint: c.web3Endpoint || "https://api.web3forms.com/submit",
+        web3AccessKey: c.web3AccessKey || "",
+        formsubmit: c.formsubmit || "https://formsubmit.co/ajax/80d4e7c60a9b2b49782177cb194f06a1",
+        contactEmail: c.contactEmail || "support@jobsiteyard.com"
+      };
+    }
+    function validEmail(s) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s || "").trim()); }
+    function postJson(url, data) {
+      var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 15000) : null;
+      return fetch(url, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(data), signal: ctrl ? ctrl.signal : undefined })
+        .then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (j) {
+            if (timer) clearTimeout(timer);
+            var s = j && j.success;
+            return { ok: r.ok && (s === true || s === "true") };
+          });
+        })
+        .catch(function () { if (timer) clearTimeout(timer); return { ok: false }; });
+    }
+    function statusEl() {
+      var s = form.querySelector(".form-status");
+      if (!s) {
+        s = document.createElement("p");
+        s.className = "form-status";
+        s.setAttribute("role", "status");
+        form.appendChild(s);
+      }
+      return s;
+    }
+    function fallback(status) {
+      var email = cfg().contactEmail;
+      var data = {};
+      new FormData(form).forEach(function (v, k) { if (String(k).charAt(0) !== "_") data[k] = v; });
+      var lines = Object.keys(data).map(function (k) { return k + ": " + data[k]; });
+      var href = "mailto:" + email + "?subject=" + encodeURIComponent("JobsiteYard support request") + "&body=" + encodeURIComponent(lines.join(String.fromCharCode(10)));
+      status.className = "form-status error";
+      status.innerHTML = 'We could not send your message just now. Please email <a href="' + href + '">' + email + '</a>. Your details are included in the email.';
+    }
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var status = statusEl();
+      var submit = form.querySelector("[type=submit]");
+      var honey = form.querySelector("[name=_honey]");
+      if (honey && honey.value) {
+        status.className = "form-status ok";
+        status.textContent = "Thanks — your message was sent.";
+        return;
+      }
+      var email = form.querySelector("[name=email]");
+      if (!form.checkValidity()) {
+        status.className = "form-status error";
+        status.textContent = "Please fill in your name, a valid email, and a message.";
+        form.reportValidity();
+        return;
+      }
+      if (email && !validEmail(email.value)) {
+        status.className = "form-status error";
+        status.textContent = "Enter a valid email address.";
+        email.focus();
+        return;
+      }
+      var data = {};
+      new FormData(form).forEach(function (v, k) { data[k] = v; });
+      if (submit) { submit.disabled = true; submit.dataset.label = submit.textContent; submit.textContent = "Sending…"; }
+      status.className = "form-status";
+      status.textContent = "";
+      var c = cfg();
+      var chain = Promise.resolve({ ok: false });
+      if (c.web3AccessKey) {
+        var primary = { access_key: c.web3AccessKey, subject: data._subject || "JobsiteYard Support Request", from_name: "JobsiteYard" };
+        Object.keys(data).forEach(function (k) { if (String(k).charAt(0) !== "_") primary[k] = data[k]; });
+        chain = postJson(c.web3Endpoint, primary);
+      }
+      chain.then(function (res) {
+        if (res.ok) return res;
+        return postJson(c.formsubmit, data);
+      }).then(function (res) {
+        if (submit) { submit.disabled = false; submit.textContent = submit.dataset.label || "Send message"; }
+        if (res.ok) {
+          status.className = "form-status ok";
+          status.textContent = "Thanks — your message was sent.";
+          form.reset();
+          return;
+        }
+        fallback(status);
+      });
+    });
+  })();
+
 })();
