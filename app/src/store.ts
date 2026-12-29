@@ -115,6 +115,18 @@ export function pushHistory(item: Omit<HistoryItem, "id" | "at">): HistoryItem[]
   return items;
 }
 
+/** Add a Recent entry, or replace the entry `replaceId` (same tool, same visit) and move it to the top. */
+export function upsertHistory(item: Omit<HistoryItem, "id" | "at">, replaceId?: string | null): string {
+  const id = replaceId || crypto.randomUUID();
+  const next: HistoryItem = { ...item, id, at: Date.now() };
+  const items = [
+    next,
+    ...loadHistory().filter((h) => h.id !== id && !(h.toolId === item.toolId && h.summary === item.summary)),
+  ].slice(0, 50);
+  write(HISTORY_KEY, items);
+  return id;
+}
+
 export function clearHistory(): void {
   write(HISTORY_KEY, []);
 }
