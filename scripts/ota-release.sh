@@ -80,7 +80,7 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
             with open(full, "rb") as f:
                 z.writestr(info, f.read())
 PY
-unzip -l "$ZIP" | grep -q " index.html$" || { echo "index.html missing at zip root" >&2; exit 1; }
+python3 -c "import sys,zipfile; sys.exit(0 if 'index.html' in zipfile.ZipFile(sys.argv[1]).namelist() else 1)" "$ZIP" || { echo "index.html missing at zip root" >&2; exit 1; }
 CHECKSUM=$(sha256sum "$ZIP" | cut -d' ' -f1)
 SIZE=$(stat -c%s "$ZIP")
 
