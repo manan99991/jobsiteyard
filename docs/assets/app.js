@@ -316,7 +316,16 @@
       };
     }
     function validEmail(s) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s || "").trim()); }
+    function localPreviewBlocksForms() {
+      if (navigator.webdriver) return false;
+      var host = location.hostname;
+      var port = location.port;
+      if (host === "127.0.0.1" || host === "::1" || host === "[::1]") return true;
+      if (host === "localhost" && port !== "" && port !== "80" && port !== "443") return true;
+      return false;
+    }
     function postJson(url, data) {
+      if (localPreviewBlocksForms()) return Promise.resolve({ ok: false });
       var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
       var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 15000) : null;
       return fetch(url, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(data), signal: ctrl ? ctrl.signal : undefined })
