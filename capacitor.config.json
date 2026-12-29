@@ -23,6 +23,21 @@
     },
     "Keyboard": {
       "resize": "native"
+    },
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "statsUrl": "",
+      "updateUrl": "",
+      "channelUrl": "",
+      "appReadyTimeout": 15000,
+      "resetWhenUpdate": true,
+      "autoDeleteFailed": false,
+      "autoDeletePrevious": true,
+      "builtinMinimum": true,
+      "httpsOnly": true,
+      "allowModifyUrl": false,
+      "shakeMenu": false,
+      "stripShakeMenu": true
     }
   }
 }

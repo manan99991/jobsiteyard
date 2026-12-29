@@ -3,6 +3,7 @@ import { bootNative } from "./native/bridge";
 import { initAds } from "./native/ads";
 import { refreshIfShowing, startApp } from "./ui/app";
 import { flushLeads, pendingLeads } from "./leads";
+import { initOta } from "./native/ota";
 import { App } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 
@@ -15,6 +16,8 @@ async function retryLeads(): Promise<void> {
 }
 
 async function main(): Promise<void> {
+  // Confirm this bundle booted (OTA rollback safety) and look for a newer web bundle.
+  await initOta().catch(() => undefined);
   await bootNative();
   startApp(document.getElementById("app")!);
   initAds().catch(() => undefined);
