@@ -158,7 +158,8 @@ function tabAndSafeMargin(): number {
 }
 
 function setAdPad(h: number): void {
-  const px = Math.max(0, Math.round(h || 0));
+  // The strip is reserved only while a loaded banner is wanted on a calculator screen.
+  const px = wantBanner && bannerLoaded && !bannerHiddenForKeyboard ? Math.max(0, Math.round(h || 0)) : 0;
   document.documentElement.style.setProperty("--ad-h", px + "px");
   document.documentElement.classList.toggle("has-ad", px > 0);
 }
@@ -270,10 +271,13 @@ async function addListeners(AdMob: AdMobPlugin): Promise<void> {
   });
   await AdMob.addListener("bannerAdImpression", () => log("banner impression"));
   await AdMob.addListener("bannerAdFailedToLoad", (err) => {
+    // No fill or an error: collapse the strip completely and remove the native view, so nothing
+    // (not even an empty container) is left on screen.
     bannerCreated = false;
     bannerLoaded = false;
     bannerVisible = false;
     setAdPad(0);
+    AdMob.removeBanner().catch(() => undefined);
     status("banner failed to load: " + errText(err));
   });
 }
@@ -348,9 +352,10 @@ export async function hideBanner(): Promise<void> {
   showSeq++;
   setAdPad(0);
   const AdMob = admob();
-  const was = bannerVisible;
   bannerVisible = false;
-  if (!AdMob || !bannerCreated || !was) return;
+  // Hide whenever a native banner exists, even if we believe it is already hidden: a load that
+  // finished while leaving the screen must never stay on top of a non-calculator screen.
+  if (!AdMob || !bannerCreated) return;
   try {
     await AdMob.hideBanner();
   } catch {

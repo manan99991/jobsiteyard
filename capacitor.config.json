@@ -2,24 +2,24 @@
   "appId": "com.jobsiteyard.app",
   "appName": "JobsiteYard",
   "webDir": "app-dist",
-  "backgroundColor": "#090E1A",
+  "backgroundColor": "#14171C",
   "android": {
-    "backgroundColor": "#090E1A"
+    "backgroundColor": "#14171C"
   },
   "ios": {
-    "backgroundColor": "#090E1A",
+    "backgroundColor": "#14171C",
     "contentInset": "never",
     "scrollEnabled": false
   },
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 1200,
-      "backgroundColor": "#090E1A",
+      "backgroundColor": "#14171C",
       "showSpinner": false
     },
     "StatusBar": {
       "style": "DARK",
-      "backgroundColor": "#090E1A"
+      "backgroundColor": "#14171C"
     },
     "Keyboard": {
       "resize": "native"
