@@ -235,15 +235,45 @@ export async function initAds(): Promise<void> {
   await consentReady;
 }
 
+// Anchored adaptive banners are 50–90 pt tall (about 15% of the width ratio on phones). Used when the
+// native side reports a 0 height before layout, so the reserved strip is never missing.
+function estimatedBannerHeight(): number {
+  return Math.min(90, Math.max(50, Math.round((window.innerWidth / 320) * 50)));
+}
+
+let bannerCreated = false; // a native banner exists (possibly hidden) and can be resumed
+let bannerLoaded = false;
+let lastRealHeight = 0;
+
+function applyPad(h: number): void {
+  if (!wantBanner || bannerHiddenForKeyboard || !bannerLoaded) {
+    setAdPad(0);
+    return;
+  }
+  if (h > 0) lastRealHeight = h;
+  setAdPad(h > 0 ? h : lastRealHeight || estimatedBannerHeight());
+}
+
 async function addListeners(AdMob: AdMobPlugin): Promise<void> {
   if (listenersAdded) return;
   listenersAdded = true;
-  await AdMob.addListener("bannerAdSizeChanged", (size) => setAdPad(wantBanner && !bannerHiddenForKeyboard ? Number(size?.height) || 0 : 0));
-  await AdMob.addListener("bannerAdLoaded", () => status("banner loaded"));
+  await AdMob.addListener("bannerAdSizeChanged", (size) => {
+    const h = Number(size?.height) || 0;
+    if (h > 0 || !wantBanner) applyPad(h);
+  });
+  await AdMob.addListener("bannerAdLoaded", () => {
+    bannerLoaded = true;
+    status("banner loaded");
+    // Loaded after the user left the calculator or opened the keyboard: keep it out of sight.
+    if (!wantBanner || bannerHiddenForKeyboard) AdMob.hideBanner().catch(() => undefined);
+    applyPad(0);
+  });
   await AdMob.addListener("bannerAdImpression", () => log("banner impression"));
   await AdMob.addListener("bannerAdFailedToLoad", (err) => {
-    setAdPad(0);
+    bannerCreated = false;
+    bannerLoaded = false;
     bannerVisible = false;
+    setAdPad(0);
     status("banner failed to load: " + errText(err));
   });
 }
@@ -266,14 +296,30 @@ export async function showCalculatorBanner(): Promise<void> {
     return;
   }
   const margin = tabAndSafeMargin();
-  if (bannerVisible && lastMargin === margin) return;
-  lastMargin = margin;
   try {
     await addListeners(AdMob);
-    if (bannerVisible) {
-      await AdMob.removeBanner().catch(() => undefined);
-      bannerVisible = false;
+    if (bannerCreated && margin === lastMargin) {
+      if (bannerVisible) return;
+      if (!bannerHiddenForKeyboard) {
+        try {
+          await AdMob.resumeBanner();
+          bannerVisible = true;
+          applyPad(0);
+          log("banner resumed");
+          return;
+        } catch (e) {
+          log("resume failed, re-creating: " + errText(e));
+        }
+      } else {
+        return;
+      }
     }
+    if (bannerCreated) {
+      await AdMob.removeBanner().catch(() => undefined);
+      bannerCreated = false;
+      bannerLoaded = false;
+    }
+    lastMargin = margin;
     status(`requesting banner (margin ${margin})`);
     await AdMob.showBanner({
       adId: unit,
@@ -283,9 +329,12 @@ export async function showCalculatorBanner(): Promise<void> {
       isTesting: isDebug(),
       npa: consent.npa,
     });
+    bannerCreated = true;
     bannerVisible = true;
-    if (!wantBanner) await hideBanner();
-    else if (bannerHiddenForKeyboard) await AdMob.hideBanner().catch(() => undefined);
+    if (!wantBanner || bannerHiddenForKeyboard) {
+      await AdMob.hideBanner().catch(() => undefined);
+      bannerVisible = false;
+    }
   } catch (e) {
     setAdPad(0);
     bannerVisible = false;
@@ -293,17 +342,17 @@ export async function showCalculatorBanner(): Promise<void> {
   }
 }
 
+/** Leaving a calculator: hide (not destroy) the banner so it can come straight back. */
 export async function hideBanner(): Promise<void> {
   wantBanner = false;
   showSeq++;
-  const AdMob = admob();
   setAdPad(0);
+  const AdMob = admob();
   const was = bannerVisible;
   bannerVisible = false;
-  lastMargin = -1;
-  if (!AdMob || !was) return;
+  if (!AdMob || !bannerCreated || !was) return;
   try {
-    await AdMob.removeBanner();
+    await AdMob.hideBanner();
   } catch {
     /* ignore */
   }
@@ -313,10 +362,20 @@ export async function hideBanner(): Promise<void> {
 export async function setKeyboardOpen(open: boolean): Promise<void> {
   bannerHiddenForKeyboard = open;
   const AdMob = admob();
-  if (!AdMob || !bannerVisible) return;
+  if (!AdMob || !bannerCreated) {
+    applyPad(0);
+    return;
+  }
   try {
-    if (open) await AdMob.hideBanner();
-    else if (wantBanner) await AdMob.resumeBanner();
+    if (open) {
+      setAdPad(0);
+      if (bannerVisible) await AdMob.hideBanner();
+      bannerVisible = false;
+    } else if (wantBanner) {
+      await AdMob.resumeBanner();
+      bannerVisible = true;
+      applyPad(0);
+    }
   } catch (e) {
     log("banner keyboard toggle failed: " + errText(e));
   }
