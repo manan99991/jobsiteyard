@@ -1,0 +1,27 @@
+diff --git a/node_modules/@capacitor-community/admob/android/src/main/java/com/getcapacitor/community/admob/banner/BannerExecutor.java b/node_modules/@capacitor-community/admob/android/src/main/java/com/getcapacitor/community/admob/banner/BannerExecutor.java
+index c629139..8196920 100644
+--- a/node_modules/@capacitor-community/admob/android/src/main/java/com/getcapacitor/community/admob/banner/BannerExecutor.java
++++ b/node_modules/@capacitor-community/admob/android/src/main/java/com/getcapacitor/community/admob/banner/BannerExecutor.java
+@@ -107,8 +107,12 @@ public class BannerExecutor extends Executor {
+             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                 View rootView = activitySupplier.get().getWindow().getDecorView();
+                 rootView.setOnApplyWindowInsetsListener((v, insets) -> {
+-                    int bottomInset = insets.getSystemWindowInsetBottom();
+-                    int topInset = insets.getSystemWindowInsetTop();
++                    // JobsiteYard patch: use system-bar insets only (not the keyboard) and keep the
++                    // caller's margin, so the banner stays above the app's tab bar on Android 15+.
++                    android.graphics.Insets barInsets = insets.getInsets(android.view.WindowInsets.Type.systemBars());
++                    int extraMargin = (int) (adOptions.margin * density);
++                    int bottomInset = barInsets.bottom + extraMargin;
++                    int topInset = barInsets.top + extraMargin;
+ 
+                     if ("TOP_CENTER".equals(adOptions.position)) {
+                         mAdViewLayoutParams.setMargins(0, topInset, 0, 0);
+@@ -119,6 +123,7 @@ public class BannerExecutor extends Executor {
+                     mAdViewLayout.setLayoutParams(mAdViewLayoutParams);
+                     return insets;
+                 });
++                rootView.requestApplyInsets();
+             }
+ 
+             mAdViewLayout.setLayoutParams(mAdViewLayoutParams);
