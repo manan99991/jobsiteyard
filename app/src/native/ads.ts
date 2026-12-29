@@ -1,20 +1,24 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
 
+type ConsentInfo = {
+  isConsentFormAvailable?: boolean;
+  status?: string;
+  canRequestAds?: boolean;
+  privacyOptionsRequirementStatus?: string;
+};
+
 type AdMobPlugin = {
-  requestConsentInfo: () => Promise<{
-    isConsentFormAvailable?: boolean;
-    status?: string;
-    canRequestAds?: boolean;
-    privacyOptionsRequirementStatus?: string;
-  }>;
+  requestConsentInfo: () => Promise<ConsentInfo>;
   showConsentForm: () => Promise<unknown>;
   showPrivacyOptionsForm: () => Promise<unknown>;
   trackingAuthorizationStatus: () => Promise<{ status: string }>;
   requestTrackingAuthorization: () => Promise<unknown>;
   initialize: (opts: { initializeForTesting: boolean }) => Promise<unknown>;
   showBanner: (opts: Record<string, unknown>) => Promise<unknown>;
+  hideBanner: () => Promise<unknown>;
+  resumeBanner: () => Promise<unknown>;
   removeBanner: () => Promise<unknown>;
-  addListener: (event: string, cb: (info: { height?: number }) => void) => Promise<unknown>;
+  addListener: (event: string, cb: (info: Record<string, unknown>) => void) => Promise<unknown>;
 };
 
 const UNITS = {
@@ -24,14 +28,73 @@ const UNITS = {
 
 const KEY_INIT = "jsy-ads-init";
 const KEY_NPA = "jsy-ads-npa";
+const CONSENT_TIMEOUT_MS = 8000;
 
 let started = false;
 let bannerVisible = false;
+let bannerHiddenForKeyboard = false;
 let lastMargin = -1;
 let consentReady: Promise<{ npa: boolean; canRequest: boolean }> | null = null;
 let wantBanner = false;
 let listenersAdded = false;
 let showSeq = 0;
+let plugin: AdMobPlugin | null | undefined;
+
+// ---- diagnostics (Settings → tap Version 5 times) ----
+const diag: string[] = [];
+let lastStatus = "not started";
+
+function log(msg: string): void {
+  const t = new Date();
+  const stamp = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}:${String(t.getSeconds()).padStart(2, "0")}`;
+  diag.push(`${stamp} ${msg}`);
+  if (diag.length > 30) diag.shift();
+  try {
+    console.log("[ads] " + msg);
+  } catch {
+    /* ignore */
+  }
+}
+
+function status(s: string): void {
+  lastStatus = s;
+  log("status: " + s);
+}
+
+export function adDiagnostics(): string {
+  const p = Capacitor.getPlatform();
+  const head = [
+    `platform: ${p}`,
+    `ad unit: ${p === "ios" || p === "android" ? (isDebug() ? "Google test" : "live") : "none (web)"}`,
+    `last status: ${lastStatus}`,
+    `banner wanted: ${wantBanner}, visible: ${bannerVisible}, hidden for keyboard: ${bannerHiddenForKeyboard}`,
+  ];
+  return head.join("\n") + "\n--\n" + (diag.length ? diag.join("\n") : "(no ad events yet)");
+}
+
+function errText(e: unknown): string {
+  if (e && typeof e === "object") {
+    const o = e as { message?: string; code?: unknown; errorMessage?: string };
+    return [o.code !== undefined ? "code " + String(o.code) : "", o.message || o.errorMessage || ""].filter(Boolean).join(" ") || JSON.stringify(e);
+  }
+  return String(e);
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(label + " timed out after " + ms + " ms")), ms);
+    p.then(
+      (v) => {
+        clearTimeout(t);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(t);
+        reject(e);
+      },
+    );
+  });
+}
 
 function ssGet(k: string): string | null {
   try {
@@ -49,12 +112,19 @@ function ssSet(k: string, v: string): void {
 }
 
 function admob(): AdMobPlugin | null {
-  if (!Capacitor.isNativePlatform()) return null;
-  try {
-    return registerPlugin<AdMobPlugin>("AdMob");
-  } catch {
-    return null;
+  if (plugin !== undefined) return plugin;
+  if (!Capacitor.isNativePlatform()) return (plugin = null);
+  if (!Capacitor.isPluginAvailable("AdMob")) {
+    status("AdMob native plugin not available");
+    return (plugin = null);
   }
+  try {
+    plugin = registerPlugin<AdMobPlugin>("AdMob");
+  } catch (e) {
+    status("AdMob plugin registration failed: " + errText(e));
+    plugin = null;
+  }
+  return plugin;
 }
 
 function isDebug(): boolean {
@@ -95,14 +165,18 @@ function setAdPad(h: number): void {
 
 async function gather(AdMob: AdMobPlugin): Promise<{ npa: boolean; canRequest: boolean }> {
   const platform = Capacitor.getPlatform();
-  let info: Awaited<ReturnType<AdMobPlugin["requestConsentInfo"]>> | null = null;
+  let info: ConsentInfo | null = null;
   try {
-    info = await AdMob.requestConsentInfo();
+    info = await withTimeout(AdMob.requestConsentInfo(), CONSENT_TIMEOUT_MS, "requestConsentInfo");
+    log(`consent: status=${info.status} formAvailable=${info.isConsentFormAvailable} canRequestAds=${info.canRequestAds}`);
     if (info.isConsentFormAvailable && info.status === "REQUIRED") {
-      await AdMob.showConsentForm().catch(() => undefined);
-      info = await AdMob.requestConsentInfo().catch(() => info);
+      log("showing consent form");
+      await AdMob.showConsentForm().catch((e) => log("consent form error: " + errText(e)));
+      info = await withTimeout(AdMob.requestConsentInfo(), CONSENT_TIMEOUT_MS, "requestConsentInfo").catch(() => info);
+      log(`consent after form: status=${info?.status} canRequestAds=${info?.canRequestAds}`);
     }
-  } catch {
+  } catch (e) {
+    log("consent info failed (continuing): " + errText(e));
     info = null;
   }
 
@@ -115,28 +189,41 @@ async function gather(AdMob: AdMobPlugin): Promise<{ npa: boolean; canRequest: b
         t = await AdMob.trackingAuthorizationStatus();
       }
       npa = t.status !== "authorized";
-    } catch {
+      log("tracking: " + t.status);
+    } catch (e) {
       npa = true;
+      log("tracking status failed: " + errText(e));
     }
   }
 
   const canRequest = !(info && info.canRequestAds === false);
-  if (canRequest) {
-    ssSet(KEY_NPA, npa ? "1" : "0");
+  if (!canRequest) {
+    status("consent says ads cannot be requested (canRequestAds=false)");
+    return { npa, canRequest };
+  }
+  ssSet(KEY_NPA, npa ? "1" : "0");
+  try {
     await AdMob.initialize({ initializeForTesting: isDebug() });
     ssSet(KEY_INIT, "1");
+    status("SDK initialized");
+  } catch (e) {
+    status("initialize failed: " + errText(e));
   }
   return { npa, canRequest };
 }
 
 export async function initAds(): Promise<void> {
   const AdMob = admob();
-  if (!AdMob || started) return;
+  if (!AdMob) return;
+  if (started) {
+    if (consentReady) await consentReady;
+    return;
+  }
   started = true;
   consentReady = (async () => {
     if (ssGet(KEY_INIT) === "1") {
       try {
-        const info = await AdMob.requestConsentInfo();
+        const info = await withTimeout(AdMob.requestConsentInfo(), CONSENT_TIMEOUT_MS, "requestConsentInfo");
         if (info && info.canRequestAds === false) return { npa: ssGet(KEY_NPA) === "1", canRequest: false };
       } catch {
         /* continue */
@@ -146,6 +233,19 @@ export async function initAds(): Promise<void> {
     return gather(AdMob);
   })();
   await consentReady;
+}
+
+async function addListeners(AdMob: AdMobPlugin): Promise<void> {
+  if (listenersAdded) return;
+  listenersAdded = true;
+  await AdMob.addListener("bannerAdSizeChanged", (size) => setAdPad(wantBanner && !bannerHiddenForKeyboard ? Number(size?.height) || 0 : 0));
+  await AdMob.addListener("bannerAdLoaded", () => status("banner loaded"));
+  await AdMob.addListener("bannerAdImpression", () => log("banner impression"));
+  await AdMob.addListener("bannerAdFailedToLoad", (err) => {
+    setAdPad(0);
+    bannerVisible = false;
+    status("banner failed to load: " + errText(err));
+  });
 }
 
 export async function showCalculatorBanner(): Promise<void> {
@@ -169,15 +269,12 @@ export async function showCalculatorBanner(): Promise<void> {
   if (bannerVisible && lastMargin === margin) return;
   lastMargin = margin;
   try {
-    if (!listenersAdded) {
-      listenersAdded = true;
-      await AdMob.addListener("bannerAdSizeChanged", (size) => setAdPad(wantBanner ? size?.height || 0 : 0));
-      await AdMob.addListener("bannerAdFailedToLoad", () => setAdPad(0));
-    }
+    await addListeners(AdMob);
     if (bannerVisible) {
       await AdMob.removeBanner().catch(() => undefined);
       bannerVisible = false;
     }
+    status(`requesting banner (margin ${margin})`);
     await AdMob.showBanner({
       adId: unit,
       adSize: "ADAPTIVE_BANNER",
@@ -188,9 +285,11 @@ export async function showCalculatorBanner(): Promise<void> {
     });
     bannerVisible = true;
     if (!wantBanner) await hideBanner();
-  } catch {
+    else if (bannerHiddenForKeyboard) await AdMob.hideBanner().catch(() => undefined);
+  } catch (e) {
     setAdPad(0);
     bannerVisible = false;
+    status("showBanner failed: " + errText(e));
   }
 }
 
@@ -199,9 +298,10 @@ export async function hideBanner(): Promise<void> {
   showSeq++;
   const AdMob = admob();
   setAdPad(0);
+  const was = bannerVisible;
   bannerVisible = false;
   lastMargin = -1;
-  if (!AdMob) return;
+  if (!AdMob || !was) return;
   try {
     await AdMob.removeBanner();
   } catch {
@@ -209,18 +309,27 @@ export async function hideBanner(): Promise<void> {
   }
 }
 
+/** Keep the native banner out of the way while the on-screen keyboard is up. */
+export async function setKeyboardOpen(open: boolean): Promise<void> {
+  bannerHiddenForKeyboard = open;
+  const AdMob = admob();
+  if (!AdMob || !bannerVisible) return;
+  try {
+    if (open) await AdMob.hideBanner();
+    else if (wantBanner) await AdMob.resumeBanner();
+  } catch (e) {
+    log("banner keyboard toggle failed: " + errText(e));
+  }
+}
+
 export async function showPrivacyChoices(): Promise<boolean> {
   const AdMob = admob();
   if (!AdMob) return false;
   try {
-    const info = await AdMob.requestConsentInfo();
-    if (info.privacyOptionsRequirementStatus === "REQUIRED") {
-      await AdMob.showPrivacyOptionsForm();
-      return true;
-    }
-    await AdMob.showPrivacyOptionsForm().catch(() => undefined);
+    await AdMob.showPrivacyOptionsForm();
     return true;
-  } catch {
+  } catch (e) {
+    log("privacy options form failed: " + errText(e));
     return false;
   }
 }
@@ -229,7 +338,7 @@ export async function privacyChoicesRequired(): Promise<boolean> {
   const AdMob = admob();
   if (!AdMob) return false;
   try {
-    const info = await AdMob.requestConsentInfo();
+    const info = await withTimeout(AdMob.requestConsentInfo(), CONSENT_TIMEOUT_MS, "requestConsentInfo");
     return info.privacyOptionsRequirementStatus === "REQUIRED";
   } catch {
     return false;

@@ -19,7 +19,8 @@ import {
   yd3ToDisplay,
   type UnitSystem,
 } from "../math/units";
-import { hideBanner, privacyChoicesRequired, showCalculatorBanner, showPrivacyChoices } from "../native/ads";
+import { adDiagnostics, hideBanner, privacyChoicesRequired, setKeyboardOpen, showCalculatorBanner, showPrivacyChoices } from "../native/ads";
+import { initKeyboardWatch, onKeyboardChange } from "../native/keyboard";
 import { APP_VERSION, haptic, onHardwareBack, openExternal, rateApp, shareText } from "../native/bridge";
 import { PRIVACY_HTML, TERMS_HTML } from "../legal";
 import {
@@ -29,7 +30,7 @@ import {
   loadSaved,
   loadSettings,
   newId,
-  pushHistory,
+  upsertHistory,
   renameSaved,
   saveSettings,
   upsertSaved,
@@ -294,7 +295,8 @@ function renderSettings(): string {
           <button type="button" class="setting link" data-legal="terms">Terms of service</button>
           <button type="button" class="setting link" data-support>Support · support@jobsiteyard.com</button>
           <button type="button" class="setting link" data-rate>Rate the app</button>
-          <div class="setting"><span>Version</span><em data-testid="app-version">${APP_VERSION}</em></div>
+          <div class="setting"><span>Version</span><em data-testid="app-version" data-version-tap>${APP_VERSION}</em></div>
+          <pre class="diag" data-testid="ad-diag" hidden></pre>
         </div>
       </section>
     </div>`;
@@ -477,22 +479,29 @@ function setResult(main: string, rows: [string, string][], warn = "", error = fa
   if (errEl) errEl.hidden = !error;
 }
 
-// Recent is written once the numbers settle (not on every keystroke), and not for the untouched
-// defaults shown when a tool first opens.
+// Recent gets one entry per calculator visit: written when the user leaves the calculator, or after
+// 3 s idle with valid inputs, and later writes in the same visit replace that entry. The untouched
+// defaults shown when a tool first opens are not recorded.
+const HISTORY_IDLE_MS = 3000;
 let suppressHistory = false;
 let pendingHistory: { toolId: ToolId; title: string; summary: string } | null = null;
 let historyTimer = 0;
+let visitEntryId: string | null = null;
+let visitToolId: ToolId | null = null;
 
 function flushHistory(): void {
   window.clearTimeout(historyTimer);
   const p = pendingHistory;
   pendingHistory = null;
   if (!p) return;
-  const stamp = `${p.toolId}|${p.summary}`;
-  if (stamp !== historyStamp) {
-    historyStamp = stamp;
-    pushHistory(p);
-  }
+  const replace = visitToolId === p.toolId ? visitEntryId : null;
+  visitEntryId = upsertHistory(p, replace);
+  visitToolId = p.toolId;
+}
+
+function dropPendingHistory(): void {
+  window.clearTimeout(historyTimer);
+  pendingHistory = null;
 }
 
 function record(toolId: ToolId, title: string, summary: string, detail: string, payload: unknown): void {
@@ -501,7 +510,7 @@ function record(toolId: ToolId, title: string, summary: string, detail: string, 
   if (suppressHistory) return;
   pendingHistory = { toolId, title, summary };
   window.clearTimeout(historyTimer);
-  historyTimer = window.setTimeout(flushHistory, 1500);
+  historyTimer = window.setTimeout(flushHistory, HISTORY_IDLE_MS);
 }
 
 function compute(form: HTMLFormElement, id: ToolId): void {
@@ -509,6 +518,7 @@ function compute(form: HTMLFormElement, id: ToolId): void {
   const fail = () => {
     setResult("—", [], "", true);
     lastSave = null;
+    dropPendingHistory();
   };
 
   if (id === "concrete") {
@@ -741,10 +751,58 @@ function compute(form: HTMLFormElement, id: ToolId): void {
   record(id, "Trade software", scored[0].option.name, scored.map((s) => s.option.name).join(", "), { trade, crew, need });
 }
 
-function bindTool(id: ToolId): void {
+// In-progress values per calculator, kept for the app session, so going back to a calculator (after
+// switching tabs or reopening it) shows the last entered values instead of the defaults.
+type Draft = Record<string, string | boolean>;
+const drafts: Partial<Record<ToolId, Draft>> = {};
+
+function saveDraft(form: HTMLFormElement, id: ToolId): void {
+  const d: Draft = {};
+  for (const el of Array.from(form.elements)) {
+    const i = el as HTMLInputElement;
+    if (!i.name) continue;
+    d[i.name] = i.type === "checkbox" ? i.checked : i.value;
+  }
+  drafts[id] = d;
+  // Once edited, the screen follows the draft rather than the saved job it was opened from.
+  const screen = current();
+  if (screen.kind === "tool" && screen.id === id && screen.restore) delete screen.restore;
+}
+
+function applyDraft(form: HTMLFormElement, id: ToolId): void {
+  const d = drafts[id];
+  if (!d) return;
+  for (const [name, v] of Object.entries(d)) {
+    const el = form.elements.namedItem(name);
+    if (!el || !(el instanceof HTMLInputElement || el instanceof HTMLSelectElement)) continue;
+    if (el instanceof HTMLInputElement && el.type === "checkbox") el.checked = Boolean(v);
+    else el.value = String(v);
+  }
+  form.querySelectorAll<HTMLElement>("[data-shape]").forEach((b) => b.classList.toggle("on", b.dataset.shape === d.shape));
+  form.querySelectorAll<HTMLElement>("[data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === d.mode));
+  form.querySelectorAll<HTMLElement>("[data-choice]").forEach((g) => {
+    const key = g.dataset.choice!;
+    g.querySelectorAll<HTMLElement>("button").forEach((b) => b.classList.toggle("on", b.dataset.val === d[key]));
+  });
+}
+
+function bindTool(id: ToolId, restored = false): void {
   const form = root.querySelector("#calc") as HTMLFormElement | null;
   if (!form) return;
-  const run = () => compute(form, id);
+  if (!restored) applyDraft(form, id);
+  const run = () => {
+    compute(form, id);
+    if (!suppressHistory) saveDraft(form, id);
+  };
+  form.addEventListener("submit", (e) => e.preventDefault());
+  form.addEventListener("keydown", (e) => {
+    const t = e.target as HTMLElement;
+    if ((e.key === "Enter" || e.keyCode === 13) && t instanceof HTMLInputElement) {
+      e.preventDefault();
+      run();
+      t.blur();
+    }
+  });
   form.addEventListener("input", run);
   form.addEventListener("change", run);
   form.querySelectorAll("[data-shape]").forEach((btn) => {
@@ -790,6 +848,10 @@ function render(): void {
   flushHistory();
   settings = loadSettings();
   const screen = current();
+  if (screen.kind !== "tool") {
+    visitEntryId = null;
+    visitToolId = null;
+  }
   let body = "";
   if (screen.kind === "tab" && screen.tab === "tools") body = renderTools();
   else if (screen.kind === "tab" && screen.tab === "saved") body = renderSaved();
@@ -802,7 +864,7 @@ function render(): void {
   writeHash();
   bind();
   if (screen.kind === "tool") {
-    bindTool(screen.id);
+    bindTool(screen.id, Boolean(screen.restore));
     showCalculatorBanner().catch(() => undefined);
   } else {
     hideBanner().catch(() => undefined);
@@ -833,6 +895,8 @@ function bind(): void {
   root.querySelectorAll("[data-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const next = (btn as HTMLElement).dataset.tab as Tab;
+      // Re-tapping the active tab pops its stack back to the root screen.
+      if (next === tab && stacks[tab].length > 1) stacks[tab] = [{ kind: "tab", tab }];
       tab = next;
       haptic("light");
       render();
@@ -926,6 +990,22 @@ function bind(): void {
       toast("Settings saved");
     });
   });
+  let versionTaps = 0;
+  let versionTapTimer = 0;
+  root.querySelector("[data-version-tap]")?.closest(".setting")?.addEventListener("click", () => {
+    versionTaps++;
+    window.clearTimeout(versionTapTimer);
+    versionTapTimer = window.setTimeout(() => (versionTaps = 0), 1500);
+    if (versionTaps >= 5) {
+      versionTaps = 0;
+      const pre = root.querySelector("[data-testid=ad-diag]") as HTMLElement | null;
+      if (pre) {
+        pre.textContent = "Ad diagnostics\n" + adDiagnostics();
+        pre.hidden = false;
+        pre.scrollIntoView({ block: "nearest" });
+      }
+    }
+  });
   root.querySelectorAll("[data-ext]").forEach((btn) => {
     btn.addEventListener("click", () => openExternal((btn as HTMLElement).dataset.ext!));
   });
@@ -970,7 +1050,18 @@ export function startApp(el: HTMLElement): void {
     parseHash();
     render();
   });
-  onHardwareBack(() => pop());
+  onHardwareBack(() => {
+    const el = document.activeElement as HTMLElement | null;
+    if (document.documentElement.classList.contains("kb-open") && el && el.tagName === "INPUT") {
+      el.blur();
+      return true;
+    }
+    return pop();
+  });
+  initKeyboardWatch();
+  onKeyboardChange((open) => {
+    setKeyboardOpen(open).catch(() => undefined);
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") flushHistory();
   });

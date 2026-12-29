@@ -115,3 +115,80 @@ test("content scrolls clear of the tab bar and a banner", async ({ page }) => {
   // last content must end at least a banner height above the tab bar
   expect(lastBottom).toBeLessThanOrEqual(tabTop - 60 + 1);
 });
+
+test("several pauses in one calculator visit still leave a single Recent entry", async ({ page }) => {
+  await page.getByTestId("tool-concrete").click();
+  const len = page.locator('input[name="length"]');
+  await len.fill("2");
+  await page.waitForTimeout(3300);
+  await len.fill("28");
+  await page.waitForTimeout(3300);
+  await len.fill("12");
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByTestId("tab-recent").click();
+  const text = await page.getByTestId("recent-screen").innerText();
+  expect((text.match(/Concrete/g) || []).length).toBe(1);
+});
+
+test("a second visit to the same calculator adds a second Recent entry", async ({ page }) => {
+  for (const v of ["12", "30"]) {
+    await page.getByTestId("tool-concrete").click();
+    await page.locator('input[name="length"]').fill(v);
+    await page.getByRole("button", { name: "Back" }).click();
+  }
+  await page.getByTestId("tab-recent").click();
+  const text = await page.getByTestId("recent-screen").innerText();
+  expect((text.match(/Concrete/g) || []).length).toBe(2);
+});
+
+test("re-tapping the active tab pops to its root", async ({ page }) => {
+  await page.getByTestId("tool-stairs").click();
+  await expect(page.getByTestId("tool-screen")).toBeVisible();
+  await page.getByTestId("tab-tools").click();
+  await expect(page.getByTestId("tools-screen")).toBeVisible();
+});
+
+test("Enter on a field closes the keyboard (blurs the input)", async ({ page }) => {
+  await page.getByTestId("tool-concrete").click();
+  const len = page.locator('input[name="length"]');
+  await len.focus();
+  await len.fill("15");
+  await len.press("Enter");
+  expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("INPUT");
+  await expect(page.getByTestId("result-main")).toContainText("cu yd");
+});
+
+test("tab bar hides while the keyboard shrinks the screen", async ({ page }) => {
+  const vp = page.viewportSize()!;
+  await page.getByTestId("tool-concrete").click();
+  await page.locator('input[name="width"]').focus();
+  await page.setViewportSize({ width: vp.width, height: Math.round(vp.height * 0.7) });
+  await expect(page.locator("html")).toHaveClass(/kb-open/);
+  await expect(page.locator("#tabbar")).toBeHidden();
+  await page.locator('input[name="width"]').blur();
+  await page.setViewportSize(vp);
+  await expect(page.locator("html")).not.toHaveClass(/kb-open/);
+  await expect(page.locator("#tabbar")).toBeVisible();
+});
+
+test("tapping Version 5 times shows ad diagnostics", async ({ page }) => {
+  await page.getByTestId("tab-settings").click();
+  await expect(page.getByTestId("ad-diag")).toBeHidden();
+  for (let i = 0; i < 5; i++) await page.getByTestId("app-version").click();
+  await expect(page.getByTestId("ad-diag")).toBeVisible();
+  await expect(page.getByTestId("ad-diag")).toContainText("last status");
+});
+
+test("a calculator keeps entered values after switching tabs and coming back", async ({ page }) => {
+  await page.getByTestId("tool-concrete").click();
+  await page.getByRole("button", { name: "Footing" }).click();
+  await page.locator('input[name="length"]').fill("33");
+  await page.getByTestId("tab-settings").click();
+  await page.getByTestId("tab-tools").click();
+  await expect(page.getByTestId("tool-screen")).toBeVisible();
+  await expect(page.locator('input[name="length"]')).toHaveValue("33");
+  await expect(page.getByRole("button", { name: "Footing" })).toHaveClass(/on/);
+  await page.getByTestId("tab-tools").click();
+  await page.getByTestId("tool-concrete").click();
+  await expect(page.locator('input[name="length"]')).toHaveValue("33");
+});
