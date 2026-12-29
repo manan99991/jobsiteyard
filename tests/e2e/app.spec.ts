@@ -263,6 +263,7 @@ async function fillQuote(page: Page) {
   await expect(page.getByTestId("quote-step2")).toBeVisible();
   await page.locator('[data-q="name"]').fill("TEST Lead");
   await page.locator('[data-q="phone"]').fill("(318) 555-0142");
+  await page.locator('[data-q="email"]').fill("test-lead@example.com");
   await expect(page.getByTestId("quote-send")).toBeDisabled();
   await page.locator('[data-testid="consent-agree"] + .box').click();
   await expect(page.getByTestId("quote-send")).toBeDisabled();
@@ -300,4 +301,78 @@ test("a lead that cannot be sent is kept and reported honestly", async ({ page }
   await expect(page.getByText("Saved — not sent yet")).toBeVisible();
   await page.getByRole("button", { name: "View my requests" }).click();
   await expect(page.getByTestId("leads-screen")).toContainText("Not sent yet");
+});
+
+test("quote form requires a valid email and a 10-digit phone", async ({ page }) => {
+  await page.getByTestId("tool-concrete").click();
+  await page.getByTestId("calc-btn").click();
+  await page.getByTestId("quote-cta").click();
+  await page.locator('[data-q-chips="jobType"] button').first().click();
+  await page.locator('[data-q="zip"]').fill("71111");
+  await page.locator('[data-q-chips="timing"] button').nth(1).click();
+  await page.getByTestId("quote-continue").click();
+  await expect(page.getByTestId("quote-step2")).toBeVisible();
+  await expect(page.getByText("Email (optional)")).toHaveCount(0);
+  await page.locator('[data-q="name"]').fill("TEST Lead");
+  await page.locator('[data-q="phone"]').fill("318555");
+  await page.locator('[data-q="email"]').fill("not-an-email");
+  await page.locator('[data-testid="consent-agree"] + .box').click();
+  await page.locator('[data-testid="consent-share"] + .box').click();
+  await expect(page.getByTestId("quote-send")).toBeDisabled();
+  await page.locator('[data-q="phone"]').fill("3185550142");
+  await expect(page.locator('[data-q="phone"]')).toHaveValue("(318) 555-0142");
+  await expect(page.getByTestId("quote-send")).toBeDisabled();
+  await page.locator('[data-q="email"]').fill("test-lead@example.com");
+  await expect(page.getByTestId("quote-send")).toBeEnabled();
+});
+
+test("lead failover uses FormSubmit when the primary form service fails", async ({ page }) => {
+  let primary = 0;
+  let secondary = 0;
+  await page.evaluate(() => {
+    (window as unknown as { __JY_FORMS__: { web3Key: string } }).__JY_FORMS__ = { web3Key: "test-public-key" };
+  });
+  await page.route("https://api.web3forms.com/**", async (route) => {
+    primary += 1;
+    await route.fulfill({ status: 521, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ success: false }) });
+  });
+  await page.route("https://formsubmit.co/**", async (route) => {
+    secondary += 1;
+    await route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ success: "true" }) });
+  });
+  await fillQuote(page);
+  await page.getByTestId("quote-send").click();
+  await expect(page.getByTestId("quote-done")).toHaveAttribute("data-status", "sent");
+  expect(primary).toBeGreaterThan(0);
+  expect(secondary).toBeGreaterThan(0);
+});
+
+test("shown support email addresses are mailto links", async ({ page }) => {
+  await page.getByTestId("tab-settings").click();
+  const settingsMail = page.getByTestId("settings-email");
+  await expect(settingsMail).toHaveAttribute("href", "mailto:support@jobsiteyard.com");
+  await page.getByRole("button", { name: "Privacy policy" }).click();
+  const privacyLinks = page.locator('.legal a[href="mailto:support@jobsiteyard.com"]');
+  await expect(privacyLinks.first()).toBeVisible();
+  expect(await privacyLinks.count()).toBeGreaterThan(1);
+  await page.getByRole("button", { name: "Back" }).first().click();
+  await page.getByRole("button", { name: "Terms of use" }).click();
+  const termsLinks = page.locator('.legal a[href="mailto:support@jobsiteyard.com"]');
+  expect(await termsLinks.count()).toBeGreaterThan(1);
+  await page.getByRole("button", { name: "Back" }).first().click();
+  await page.getByTestId("open-leads").click();
+  await expect(page.getByTestId("leads-screen").locator('a[href="mailto:support@jobsiteyard.com"]')).toBeVisible();
+});
+
+test("confirmation fallback email is a mailto link", async ({ page }) => {
+  await page.route("https://formsubmit.co/**", (route) => route.abort());
+  await page.route("https://api.web3forms.com/**", (route) => route.abort());
+  await fillQuote(page);
+  await page.getByTestId("quote-send").click();
+  await expect(page.getByTestId("quote-done")).toBeVisible();
+  const link = page.getByTestId("quote-done").locator('a[href^="mailto:support@jobsiteyard.com"]');
+  await expect(link).toBeVisible();
+  const href = await link.getAttribute("href");
+  expect(href || "").toContain("subject=");
+  expect(href || "").not.toContain("${");
 });

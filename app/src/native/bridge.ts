@@ -9,7 +9,7 @@ import { SplashScreen } from "@capacitor/splash-screen";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import { loadSettings } from "../store";
 
-export const APP_VERSION = "1.2.0";
+export const APP_VERSION = "1.2.1";
 
 export function isNative(): boolean {
   return Capacitor.isNativePlatform();
@@ -126,7 +126,11 @@ export async function shareText(title: string, text: string): Promise<void> {
 }
 
 export async function openExternal(url: string): Promise<void> {
-  if (url.startsWith("mailto:")) {
+  if (url.startsWith("mailto:") || url.startsWith("tel:")) {
+    if (isNative()) {
+      window.open(url, "_system");
+      return;
+    }
     window.location.href = url;
     return;
   }

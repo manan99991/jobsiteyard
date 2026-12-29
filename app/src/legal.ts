@@ -24,7 +24,7 @@ export const PRIVACY_HTML = `
 <h2>Children</h2>
 <p>JobsiteYard is intended for contractors, tradespeople and adult DIY users and is not directed to children under 13. Lead Requests are only for people 18 or older.</p>
 <h2>Contact</h2>
-<p>Questions about this policy or requests to delete your information can be sent to support@jobsiteyard.com.</p>
+<p>Questions about this policy or requests to delete your information can be sent to <a href="mailto:support@jobsiteyard.com">support@jobsiteyard.com</a>.</p>
 `;
 
 export const TERMS_HTML = `
@@ -49,7 +49,7 @@ export const TERMS_HTML = `
 <p><strong>No responsibility for work or anything after a referral.</strong> To the fullest extent permitted by law, JobsiteYard is not responsible or liable for any Contractor's work, workmanship (including poor or incomplete work), materials, delays, pricing, billing, conduct, acts or omissions, or for any dispute, damage, injury, loss or claim arising out of or relating to any Contractor or any dealings between you and a Contractor, including anything that happens after we pass along your contact details. Any claim about work or a Contractor must be brought against that Contractor, not JobsiteYard.</p>
 <p><strong>Estimates.</strong> Quantities included from our calculators are planning estimates only, as described in "Estimates only" above.</p>
 <p><strong>Age requirement.</strong> You must be at least 18 years old to submit a Lead Request.</p>
-<p><strong>Withdrawing consent and deleting your information.</strong> You can withdraw your consent to sharing or to being contacted, or ask us to delete your Lead Request, at any time by emailing support@jobsiteyard.com with your reference number (or replying "STOP" or "delete" to our confirmation). If a Contractor contacts you, you can also ask that Contractor directly to stop. If we already shared your request, we will ask those Contractors to delete it, but we cannot control their records.</p>
+<p><strong>Withdrawing consent and deleting your information.</strong> You can withdraw your consent to sharing or to being contacted, or ask us to delete your Lead Request, at any time by emailing <a href="mailto:support@jobsiteyard.com">support@jobsiteyard.com</a> with your reference number (or replying "STOP" or "delete" to our confirmation). If a Contractor contacts you, you can also ask that Contractor directly to stop. If we already shared your request, we will ask those Contractors to delete it, but we cannot control their records.</p>
 <p><strong>Contractors who receive requests</strong> agree to use them only to respond to that request, to honor opt-out requests, to follow applicable telemarketing and privacy laws, and not to resell or share the information.</p>
 <p class="muted">Lead request terms version 2026-12-29.</p>
 <h2>Disclaimer of warranties</h2>
@@ -61,5 +61,5 @@ export const TERMS_HTML = `
 <h2>Governing law</h2>
 <p>These Terms are governed by the laws of the State of Illinois, USA, except where the law of your country of residence requires otherwise.</p>
 <h2>Contact</h2>
-<p>Questions about these Terms can be sent to support@jobsiteyard.com.</p>
+<p>Questions about these Terms can be sent to <a href="mailto:support@jobsiteyard.com">support@jobsiteyard.com</a>.</p>
 `;

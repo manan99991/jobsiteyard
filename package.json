@@ -1,6 +1,6 @@
 {
   "name": "jobsiteyard",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "JobsiteYard website and native iOS/Android apps",
   "private": true,
   "scripts": {

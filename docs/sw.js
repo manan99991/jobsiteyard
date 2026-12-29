@@ -1,9 +1,10 @@
-const CACHE = "jobsiteyard-v3";
+const CACHE = "jobsiteyard-v4";
 const ASSETS = [
  "./",
  "./404.html",
  "./asphalt-calculator/",
  "./assets/app.js",
+ "./assets/form-config.js",
  "./assets/apple-touch-icon.png",
  "./assets/favicon.png",
  "./assets/fonts/Inter-400-latin-ext.woff2",

@@ -42,6 +42,8 @@ import {
   validEmail,
   validPhone,
   validZip,
+  formatUsPhone,
+  SUPPORT_EMAIL,
   type Lead,
 } from "../leads";
 import { makePdf, type PdfLine } from "../pdf";
@@ -526,6 +528,7 @@ function renderSettings(): string {
         <button type="button" class="setting link" data-legal="privacy">${ico("gray", ICONS.doc)}<span>Privacy policy</span>${ICONS.chev}</button>
         <button type="button" class="setting link" data-legal="terms">${ico("gray", ICONS.doc)}<span>Terms of use</span>${ICONS.chev}</button>
         <button type="button" class="setting link" data-support>${ico("green", ICONS.mail)}<span>Contact support</span>${ICONS.chev}</button>
+        <div class="setting"><span>Email</span><a href="mailto:support@jobsiteyard.com" data-testid="settings-email">support@jobsiteyard.com</a></div>
         <button type="button" class="setting link" data-rate>${ico("red", ICONS.heart)}<span>Rate the app</span>${ICONS.chev}</button>
       </div>
       <p class="foot" data-version-row>JobsiteYard <span data-testid="app-version" data-version-tap>${APP_VERSION}</span> · <a href="https://jobsiteyard.com/" data-ext="https://jobsiteyard.com/">jobsiteyard.com</a></p>
@@ -555,7 +558,7 @@ function renderLeads(): string {
     <div class="scroll" data-testid="leads-screen">
       ${
         leads.length === 0
-          ? `<div class="empty">${tile("concrete", 72)}<strong>No quote requests</strong><p>From any result, tap “Get quotes from local pros”.</p></div>`
+          ? `<div class="empty">${tile("concrete", 72)}<strong>No quote requests</strong><p>From any result, tap “Get quotes from local pros”.</p><p class="fine">Questions? Email <a href="mailto:support@jobsiteyard.com">support@jobsiteyard.com</a>.</p></div>`
           : `<ul class="list">${leads
               .map(
                 (l) => `<li class="lead-row">
@@ -569,7 +572,7 @@ function renderLeads(): string {
                 </li>`,
               )
               .join("")}</ul>
-            <p class="fine">To withdraw consent or delete a request we received, tap “Ask us to delete” or email support@jobsiteyard.com with the reference number. “Remove from phone” only clears this list.</p>`
+            <p class="fine">To withdraw consent or delete a request we received, tap “Ask us to delete” or email <a href="mailto:support@jobsiteyard.com">support@jobsiteyard.com</a> with the reference number. “Remove from phone” only clears this list.</p>`
       }
     </div>`;
 }
@@ -1465,14 +1468,33 @@ function chipGroup(key: string, options: string[], selected: string[] | string, 
 function quoteValid1(q: QuoteDraft): boolean {
   return Boolean(q.jobType && q.timing && validZip(q.zip));
 }
+
+function supportMailto(lead: Lead | null): string {
+  const subject = "JobsiteYard quote request" + (lead?.ref ? " " + lead.ref : "");
+  const lines = lead
+    ? [
+        "Reference: " + lead.ref,
+        "Trade: " + lead.trade,
+        "Job type: " + lead.jobType,
+        "Estimate: " + lead.estimate,
+        "ZIP: " + lead.zip,
+        "Timing: " + lead.timing,
+        "Name: " + lead.name,
+        "Phone: " + lead.phone,
+        "Email: " + lead.email,
+        "Notes: " + (lead.notes || ""),
+      ]
+    : [];
+  return "mailto:" + SUPPORT_EMAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(lines.join("\n"));
+}
+
 function quoteContactValid(q: QuoteDraft): string {
   if (!q.name.trim()) return "Enter your name";
   if (!q.contactBy.length) return "Pick how pros can reach you";
-  const needsPhone = q.contactBy.includes("Call") || q.contactBy.includes("Text");
-  if (needsPhone && !validPhone(q.phone)) return "Enter a 10-digit mobile number";
-  if (q.contactBy.includes("Email") && !validEmail(q.email)) return "Enter a valid email";
-  if (q.email.trim() && !validEmail(q.email)) return "Check your email address";
-  if (!q.phone.trim() && !q.email.trim()) return "Enter a phone or email";
+  if (!q.phone.trim()) return "Enter your phone number";
+  if (!validPhone(q.phone)) return "Enter a 10-digit US phone number";
+  if (!q.email.trim()) return "Enter your email address";
+  if (!validEmail(q.email)) return "Enter a valid email address";
   return "";
 }
 
@@ -1488,7 +1510,7 @@ function renderQuote(s: { toolId: ToolId; step: 1 | 2 | 3; leadId?: string }): s
       : `<div class="done-badge wait">${ICONS.inbox}</div><h1>Saved — not sent yet</h1><p class="lede">${
           lead?.lastError === "offline" || navigator.onLine === false
             ? "You’re offline. Your request is saved on this phone and will send automatically when you’re back online."
-            : "We couldn’t reach our server just now. Your request is saved on this phone and we’ll keep retrying. You can also tap Send now in Settings → My quote requests."
+            : `We couldn’t reach our server just now. Your request is saved on this phone and we’ll keep retrying. You can also tap Send now in Settings → My quote requests. You can also email <a href="${escapeHtml(supportMailto(lead))}">${SUPPORT_EMAIL}</a>.`
         } Nothing is shared until it sends.</p>`;
     return `<div class="quote-screen done" data-testid="quote-done" data-status="${lead?.status || ""}">
       ${top}
@@ -1500,7 +1522,7 @@ function renderQuote(s: { toolId: ToolId; step: 1 | 2 | 3; leadId?: string }): s
           <div class="step-row"><span class="dot">3</span><div><strong>If matched, pros contact you</strong><small>Often within 1–2 business days. You compare and hire directly.</small></div></div>
         </div>
         <p class="fine center">We can’t guarantee a contractor will respond or be available. Pros are independent businesses — check license, insurance and reviews before hiring. JobsiteYard isn’t responsible for any work.</p>
-        ${lead?.email ? `<p class="fine center">A copy is on its way to ${escapeHtml(lead.email)} once it sends.</p>` : ""}
+        ${lead?.email ? `<p class="fine center">A copy is on its way to <a href="mailto:${escapeHtml(lead.email)}">${escapeHtml(lead.email)}</a> once it sends.</p>` : ""}
       </div>
       <div class="sheet-foot">
         <button type="button" class="btn dark block" data-quote-close data-testid="quote-back-calc">Back to calculator</button>
@@ -1533,8 +1555,8 @@ function renderQuote(s: { toolId: ToolId; step: 1 | 2 | 3; leadId?: string }): s
     ${stepper(2)}
     <div class="scroll">
       <label class="field full q-field"><span class="lbl">Full name</span><span class="input-wrap"><input data-q="name" type="text" autocomplete="name" autocapitalize="words" value="${escapeHtml(q.name)}" /></span></label>
-      <label class="field full q-field"><span class="lbl">Mobile</span><span class="input-wrap"><input data-q="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(555) 555-0142" value="${escapeHtml(q.phone)}" /></span></label>
-      <label class="field full q-field"><span class="lbl">Email <em class="opt">(optional)</em></span><span class="input-wrap"><input data-q="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" value="${escapeHtml(q.email)}" /></span></label>
+      <label class="field full q-field"><span class="lbl">Mobile <em class="req">Required</em></span><span class="input-wrap"><input data-q="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(555) 555-0142" value="${escapeHtml(q.phone)}" /></span></label>
+      <label class="field full q-field"><span class="lbl">Email <em class="req">Required</em></span><span class="input-wrap"><input data-q="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" value="${escapeHtml(q.email)}" /></span></label>
       <p class="lbl">Best way to reach you</p>
       ${chipGroup("contactBy", ["Call", "Text", "Email"], q.contactBy, true)}
       <div class="consent">
@@ -1595,6 +1617,7 @@ function bindQuote(): void {
       if (!q) return;
       const key = el.dataset.q as "zip" | "notes" | "name" | "phone" | "email";
       if (key === "zip") el.value = el.value.replace(/\D/g, "").slice(0, 5);
+      if (key === "phone") el.value = formatUsPhone(el.value);
       q[key] = el.value;
       el.closest(".field")?.classList.remove("invalid");
       refreshQuoteButtons();
@@ -1937,7 +1960,23 @@ function moveSheet(id: string): void {
   ]);
 }
 
+let mailLinksBound = false;
+function bindMailLinks(): void {
+  if (mailLinksBound) return;
+  mailLinksBound = true;
+  document.addEventListener("click", (e) => {
+    const a = (e.target as HTMLElement | null)?.closest?.("a");
+    if (!a) return;
+    const href = a.getAttribute("href") || "";
+    if (href.startsWith("mailto:") || href.startsWith("tel:")) {
+      e.preventDefault();
+      void openExternal(href);
+    }
+  });
+}
+
 function bind(): void {
+  bindMailLinks();
   root.querySelectorAll("[data-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const next = (btn as HTMLElement).dataset.tab as Tab;

@@ -1,8 +1,22 @@
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
 import type { ToolId } from "./data/tools";
 
-/** FormSubmit endpoint used by jobsiteyard.com (delivers to the JobsiteYard leads inbox). */
+/** FormSubmit endpoint used by jobsiteyard.com (delivers to the JobsiteYard leads inbox). Secondary sender. */
 export const LEAD_ENDPOINT = "https://formsubmit.co/ajax/80d4e7c60a9b2b49782177cb194f06a1";
+/** Web3Forms is the primary sender. The access key is public by design and selects the destination inbox. Empty until the key is issued. */
+export const WEB3FORMS_ENDPOINT = "https://api.web3forms.com/submit";
+export const WEB3FORMS_ACCESS_KEY = "";
+export const SUPPORT_EMAIL = "support@jobsiteyard.com";
+
+type FormOverride = { web3Key?: string; web3Url?: string; formsubmit?: string };
+function formConfig(): { web3Key: string; web3Url: string; formsubmit: string } {
+  const o = (globalThis as { __JY_FORMS__?: FormOverride }).__JY_FORMS__ || {};
+  return {
+    web3Key: o.web3Key ?? WEB3FORMS_ACCESS_KEY,
+    web3Url: o.web3Url ?? WEB3FORMS_ENDPOINT,
+    formsubmit: o.formsubmit ?? LEAD_ENDPOINT,
+  };
+}
 export const TERMS_VERSION = "2026-12-29";
 export const CONSENT_VERSION = "lead-consent-v1";
 
@@ -141,6 +155,16 @@ export function digits(s: string): string {
 export function validZip(z: string): boolean {
   return /^\d{5}$/.test(z.trim());
 }
+export function formatUsPhone(raw: string): string {
+  let d = digits(raw);
+  if (d.length === 11 && d.startsWith("1")) d = d.slice(1);
+  d = d.slice(0, 10);
+  if (d.length === 0) return "";
+  if (d.length < 4) return d;
+  if (d.length < 7) return "(" + d.slice(0, 3) + ") " + d.slice(3);
+  return "(" + d.slice(0, 3) + ") " + d.slice(3, 6) + "-" + d.slice(6);
+}
+
 export function validPhone(p: string): boolean {
   const d = digits(p);
   return d.length === 10 || (d.length === 11 && d.startsWith("1"));
@@ -211,7 +235,7 @@ function payload(l: Lead): Record<string, string> {
 
 let flushing = false;
 
-/** Try to deliver one lead. Returns the updated lead. */
+/** Try to deliver one lead. Primary is Web3Forms when a key is configured, then FormSubmit. Returns the updated lead. */
 export async function sendLead(id: string): Promise<Lead | null> {
   const lead = getLead(id);
   if (!lead || lead.status === "sent") return lead;
@@ -219,46 +243,64 @@ export async function sendLead(id: string): Promise<Lead | null> {
     return update(id, { status: "queued", lastError: "offline" });
   }
   update(id, { status: "sending", attempts: lead.attempts + 1 });
+  const body = payload(lead);
+  const cfg = formConfig();
+  const errors: string[] = [];
+  if (cfg.web3Key) {
+    const primary = await postJson(cfg.web3Url, {
+      access_key: cfg.web3Key,
+      subject: body._subject,
+      from_name: "JobsiteYard",
+      ...body,
+    });
+    if (primary.ok) return update(id, { status: "sent", sentAt: new Date().toISOString(), lastError: undefined });
+    errors.push("primary: " + primary.message);
+  }
+  const secondary = await postJson(cfg.formsubmit, body, true);
+  if (secondary.ok) return update(id, { status: "sent", sentAt: new Date().toISOString(), lastError: undefined });
+  errors.push("secondary: " + secondary.message);
+  const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+  return update(id, { status: offline ? "queued" : "failed", lastError: errors.join("; ") });
+}
+
+async function postJson(url: string, data: Record<string, string>, formsubmit = false): Promise<{ ok: boolean; message: string }> {
   try {
-    const body = payload(lead);
-    let ok = false;
-    let message = "";
     if (Capacitor.isNativePlatform()) {
       const res = await CapacitorHttp.request({
         method: "POST",
-        url: LEAD_ENDPOINT,
+        url,
         headers: {
           "Content-Type": "application/json",
           Accept: "application/json",
-          Referer: "https://jobsiteyard.com/app/",
-          Origin: "https://jobsiteyard.com",
+          ...(formsubmit ? { Referer: "https://jobsiteyard.com/app/", Origin: "https://jobsiteyard.com" } : {}),
         },
-        data: body,
+        data,
         connectTimeout: 15000,
         readTimeout: 15000,
       });
-      const data = typeof res.data === "string" ? safeJson(res.data) : res.data;
-      ok = res.status >= 200 && res.status < 300 && String(data?.success) === "true";
-      message = data?.message || "HTTP " + res.status;
-    } else {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 15000);
-      const res = await fetch(LEAD_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(body),
-        signal: ctrl.signal,
-      });
-      clearTimeout(t);
-      const data = await res.json().catch(() => ({}));
-      ok = res.ok && String(data?.success) === "true";
-      message = data?.message || "HTTP " + res.status;
+      const parsed = typeof res.data === "string" ? safeJson(res.data) : (res.data as { success?: unknown; message?: string });
+      const ok = res.status >= 200 && res.status < 300 && isSuccess(parsed);
+      return { ok, message: parsed?.message || "HTTP " + res.status };
     }
-    if (ok) return update(id, { status: "sent", sentAt: new Date().toISOString(), lastError: undefined });
-    return update(id, { status: "failed", lastError: message });
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 15000);
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(data),
+      signal: ctrl.signal,
+    });
+    clearTimeout(timer);
+    const parsed = await res.json().catch(() => ({}));
+    const ok = res.ok && isSuccess(parsed);
+    return { ok, message: parsed?.message || "HTTP " + res.status };
   } catch (e) {
-    return update(id, { status: navigator.onLine === false ? "queued" : "failed", lastError: e instanceof Error ? e.message : String(e) });
+    return { ok: false, message: e instanceof Error ? e.message : String(e) };
   }
+}
+
+function isSuccess(data: { success?: unknown } | null | undefined): boolean {
+  return data?.success === true || String(data?.success) === "true";
 }
 
 function safeJson(s: string): { success?: unknown; message?: string } {
