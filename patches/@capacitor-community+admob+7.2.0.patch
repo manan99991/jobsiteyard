@@ -1,8 +1,31 @@
 diff --git a/node_modules/@capacitor-community/admob/android/src/main/java/com/getcapacitor/community/admob/banner/BannerExecutor.java b/node_modules/@capacitor-community/admob/android/src/main/java/com/getcapacitor/community/admob/banner/BannerExecutor.java
-index c629139..8196920 100644
+index c629139..31e3e1e 100644
 --- a/node_modules/@capacitor-community/admob/android/src/main/java/com/getcapacitor/community/admob/banner/BannerExecutor.java
 +++ b/node_modules/@capacitor-community/admob/android/src/main/java/com/getcapacitor/community/admob/banner/BannerExecutor.java
-@@ -107,8 +107,12 @@ public class BannerExecutor extends Executor {
+@@ -48,6 +48,13 @@ public class BannerExecutor extends Executor {
+     }
+ 
+     public void showBanner(final PluginCall call) {
++        // JobsiteYard patch: plugin calls arrive on the CapacitorPlugins thread; all of the view work
++        // below (creating the AdView, layout params, insets) must run on the UI thread, in order with
++        // hide/resume/remove which are also posted there.
++        activitySupplier.get().runOnUiThread(() -> showBannerOnUiThread(call));
++    }
++
++    private void showBannerOnUiThread(final PluginCall call) {
+         final AdOptions adOptions = AdOptions.getFactory().createBannerOptions(call);
+         float density = contextSupplier.get().getResources().getDisplayMetrics().density;
+ 
+@@ -64,6 +71,8 @@ public class BannerExecutor extends Executor {
+ 
+         if (mAdView != null) {
+             updateExistingAdView(adOptions);
++            if (mAdViewLayout != null) mAdViewLayout.setVisibility(View.VISIBLE);
++            call.resolve(); // JobsiteYard patch: this path never resolved the call
+             return;
+         }
+ 
+@@ -107,8 +116,12 @@ public class BannerExecutor extends Executor {
              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
                  View rootView = activitySupplier.get().getWindow().getDecorView();
                  rootView.setOnApplyWindowInsetsListener((v, insets) -> {
@@ -17,7 +40,7 @@ index c629139..8196920 100644
  
                      if ("TOP_CENTER".equals(adOptions.position)) {
                          mAdViewLayoutParams.setMargins(0, topInset, 0, 0);
-@@ -119,6 +123,7 @@ public class BannerExecutor extends Executor {
+@@ -119,6 +132,7 @@ public class BannerExecutor extends Executor {
                      mAdViewLayout.setLayoutParams(mAdViewLayoutParams);
                      return insets;
                  });
@@ -25,3 +48,61 @@ index c629139..8196920 100644
              }
  
              mAdViewLayout.setLayoutParams(mAdViewLayoutParams);
+diff --git a/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/Banner/BannerExecutor.swift b/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/Banner/BannerExecutor.swift
+index 412a97b..dbb2a1f 100644
+--- a/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/Banner/BannerExecutor.swift
++++ b/node_modules/@capacitor-community/admob/ios/Sources/AdMobPlugin/Banner/BannerExecutor.swift
+@@ -81,6 +81,11 @@ class BannerExecutor: NSObject, BannerViewDelegate {
+     }
+ 
+     func resumeBanner(_ call: CAPPluginCall) {
++        // JobsiteYard patch: UIKit work on the main queue.
++        DispatchQueue.main.async { self.resumeBannerOnMain(call) }
++    }
++
++    private func resumeBannerOnMain(_ call: CAPPluginCall) {
+         if let rootViewController = plugin?.getRootVC() {
+             if let subView = rootViewController.view.viewWithTag(2743243288699) {
+                 NSLog("AdMob: find subView for resumeBanner")
+@@ -88,7 +93,7 @@ class BannerExecutor: NSObject, BannerViewDelegate {
+ 
+                 self.plugin?.notifyListeners(BannerAdPluginEvents.SizeChanged.rawValue, data: [
+                     "width": subView.frame.width,
+-                    "height": subView.frame.height
++                    "height": max(subView.frame.height, self.bannerView.adSize.size.height)
+                 ])
+ 
+                 call.resolve([:])
+@@ -101,8 +106,11 @@ class BannerExecutor: NSObject, BannerViewDelegate {
+     }
+ 
+     func removeBanner(_ call: CAPPluginCall) {
+-        self.removeBannerViewToView()
+-        call.resolve([:])
++        // JobsiteYard patch: UIKit work on the main queue, ordered with showBanner.
++        DispatchQueue.main.async {
++            self.removeBannerViewToView()
++            call.resolve([:])
++        }
+     }
+ 
+     private func addBannerViewToView(_ bannerView: BannerView, _ adPosition: String, _ Margin: Int) {
+@@ -116,7 +124,8 @@ class BannerExecutor: NSObject, BannerViewDelegate {
+     private func removeBannerViewToView() {
+         if let rootViewController = plugin?.getRootVC() {
+             if let subView = rootViewController.view.viewWithTag(2743243288699) {
+-                bannerView.delegate = nil
++                // JobsiteYard patch: detach only the banner being removed, not a newer one.
++                (subView as? BannerView)?.delegate = nil
+                 NSLog("AdMob: find subView")
+                 subView.removeFromSuperview()
+             }
+@@ -146,7 +155,7 @@ class BannerExecutor: NSObject, BannerViewDelegate {
+                 ])
+             self.plugin?.notifyListeners(BannerAdPluginEvents.SizeChanged.rawValue, data: [
+                 "width": bannerView.frame.width,
+-                "height": bannerView.frame.height
++                "height": max(bannerView.frame.height, bannerView.adSize.size.height)
+             ])
+             self.plugin?.notifyListeners(BannerAdPluginEvents.Loaded.rawValue, data: [:])
+ 
