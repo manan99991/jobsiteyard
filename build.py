@@ -41,7 +41,7 @@ def header(p, current=""):
 
 def footer(p):
     links = "".join(f'<a href="{p}{t["slug"]}/">{t["name"]}</a>' for t in TOOLS[:4])
-    return f'''<footer class="footer"><div class="wrap"><div class="foot-row"><a class="brand" href="{p or './'}"><img src="{p}assets/apple-touch-icon.png" alt="" width="30" height="30"><span class="brand-text"><strong>Jobsite<span>Yard</span></strong></span></a><nav aria-label="Footer"><a href="{p}#tools">All calculators</a>{links}<a href="{p}#apps">Apps</a><a href="{p}privacy/">Privacy Policy</a></nav></div>
+    return f'''<footer class="footer"><div class="wrap"><div class="foot-row"><a class="brand" href="{p or './'}"><img src="{p}assets/apple-touch-icon.png" alt="" width="30" height="30"><span class="brand-text"><strong>Jobsite<span>Yard</span></strong></span></a><nav aria-label="Footer"><a href="{p}#tools">All calculators</a>{links}<a href="{p}#apps">Apps</a><a href="{p}privacy/">Privacy Policy</a><a href="{p}terms/">Terms</a></nav></div>
 <p class="legal">© 2026 JobsiteYard · Results are estimates for planning; verify quantities with your supplier and follow local building codes. Product links may be affiliate links.</p></div></footer>'''
 
 def page(path, title, desc, body, p, schema=None, body_attrs="", og_img="assets/img/og-jobsiteyard.jpg"):
