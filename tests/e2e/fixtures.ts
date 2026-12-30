@@ -17,6 +17,9 @@ async function mockFormEndpoint(route: Route) {
 
 export const test = base.extend({
   page: async ({ page, context }, use) => {
+    // Never allow real third-party traffic, including new lead providers.
+    await context.route("**/*", route => new URL(route.request().url()).origin === "http://127.0.0.1:4173"
+      ? route.continue() : route.abort());
     await context.route(/https:\/\/(api\.)?web3forms\.com\//, mockFormEndpoint);
     await context.route(/https:\/\/formsubmit\.co\//, mockFormEndpoint);
     await page.route(/https:\/\/(api\.)?web3forms\.com\//, mockFormEndpoint);

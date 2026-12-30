@@ -99,7 +99,7 @@ export function validateManifest(raw: unknown): ManifestCheck {
   if (!parseSemver(minNativeVersion)) return { ok: false, reason: "manifest.minNativeVersion is not semver" };
   if (!/^\d+\.\d+(\.\d+)?$/.test(nativeVersion)) return { ok: false, reason: "manifest.nativeVersion must be major.minor or major.minor.patch" };
   const url = (m.url as string).trim();
-  if (!/^https:\/\/jobsiteyard\.com\/ota\/[A-Za-z0-9._/-]+\.zip$/.test(url)) return { ok: false, reason: "manifest.url must be an https zip under jobsiteyard.com/ota/" };
+  if (url.split("/").some(part => part === "." || part === "..") || !/^https:\/\/jobsiteyard\.com\/ota\/[A-Za-z0-9._/-]+\.zip$/.test(url)) return { ok: false, reason: "manifest.url must be an https zip under jobsiteyard.com/ota/" };
   const checksum = (m.checksum as string).trim().toLowerCase();
   if (!/^[0-9a-f]{64}$/.test(checksum)) return { ok: false, reason: "manifest.checksum must be a SHA-256 hex digest" };
   const blocked = Array.isArray(m.blockedNativeVersions) ? (m.blockedNativeVersions as unknown[]).filter((x): x is string => typeof x === "string") : undefined;

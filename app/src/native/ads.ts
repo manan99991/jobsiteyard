@@ -27,7 +27,6 @@ const UNITS = {
 };
 
 const KEY_INIT = "jsy-ads-init";
-const KEY_NPA = "jsy-ads-npa";
 const CONSENT_TIMEOUT_MS = 8000;
 
 let started = false;
@@ -173,12 +172,18 @@ async function gather(AdMob: AdMobPlugin): Promise<{ npa: boolean; canRequest: b
     if (info.isConsentFormAvailable && info.status === "REQUIRED") {
       log("showing consent form");
       await AdMob.showConsentForm().catch((e) => log("consent form error: " + errText(e)));
-      info = await withTimeout(AdMob.requestConsentInfo(), CONSENT_TIMEOUT_MS, "requestConsentInfo").catch(() => info);
+      info = await withTimeout(AdMob.requestConsentInfo(), CONSENT_TIMEOUT_MS, "requestConsentInfo");
       log(`consent after form: status=${info?.status} canRequestAds=${info?.canRequestAds}`);
     }
   } catch (e) {
-    log("consent info failed (continuing): " + errText(e));
+    log("consent info failed: " + errText(e));
     info = null;
+  }
+
+  // An initialized SDK or a non-personalized request cannot substitute for UMP permission.
+  if (info?.canRequestAds !== true) {
+    status("consent has not confirmed permission to request ads");
+    return { npa: true, canRequest: false };
   }
 
   let npa = false;
@@ -197,20 +202,17 @@ async function gather(AdMob: AdMobPlugin): Promise<{ npa: boolean; canRequest: b
     }
   }
 
-  const canRequest = !(info && info.canRequestAds === false);
-  if (!canRequest) {
-    status("consent says ads cannot be requested (canRequestAds=false)");
-    return { npa, canRequest };
+  if (ssGet(KEY_INIT) !== "1") {
+    try {
+      await AdMob.initialize({ initializeForTesting: isDebug() });
+      ssSet(KEY_INIT, "1");
+      status("SDK initialized");
+    } catch (e) {
+      status("initialize failed: " + errText(e));
+      return { npa, canRequest: false };
+    }
   }
-  ssSet(KEY_NPA, npa ? "1" : "0");
-  try {
-    await AdMob.initialize({ initializeForTesting: isDebug() });
-    ssSet(KEY_INIT, "1");
-    status("SDK initialized");
-  } catch (e) {
-    status("initialize failed: " + errText(e));
-  }
-  return { npa, canRequest };
+  return { npa, canRequest: true };
 }
 
 export async function initAds(): Promise<void> {
@@ -221,18 +223,7 @@ export async function initAds(): Promise<void> {
     return;
   }
   started = true;
-  consentReady = (async () => {
-    if (ssGet(KEY_INIT) === "1") {
-      try {
-        const info = await withTimeout(AdMob.requestConsentInfo(), CONSENT_TIMEOUT_MS, "requestConsentInfo");
-        if (info && info.canRequestAds === false) return { npa: ssGet(KEY_NPA) === "1", canRequest: false };
-      } catch {
-        /* continue */
-      }
-      return { npa: ssGet(KEY_NPA) === "1", canRequest: true };
-    }
-    return gather(AdMob);
-  })();
+  consentReady = gather(AdMob);
   await consentReady;
 }
 
@@ -292,10 +283,10 @@ export async function showCalculatorBanner(): Promise<void> {
   wantBanner = true;
   const seq = ++showSeq;
   await initAds();
-  const consent = consentReady ? await consentReady : { npa: false, canRequest: true };
+  const consent = await consentReady;
   // The user may have left the calculator while consent / init was still running.
   if (!wantBanner || seq !== showSeq) return;
-  if (!consent.canRequest) {
+  if (!consent?.canRequest) {
     setAdPad(0);
     return;
   }
@@ -391,6 +382,15 @@ export async function showPrivacyChoices(): Promise<boolean> {
   if (!AdMob) return false;
   try {
     await AdMob.showPrivacyOptionsForm();
+    // Discard the old ad and recheck UMP before the next calculator visit.
+    showSeq++;
+    started = false;
+    consentReady = null;
+    wantBanner = false;
+    setAdPad(0);
+    const remove = bannerCreated;
+    bannerCreated = bannerLoaded = bannerVisible = false;
+    if (remove) await AdMob.removeBanner();
     return true;
   } catch (e) {
     log("privacy options form failed: " + errText(e));

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build and publish an over-the-air (OTA) web-bundle update for the JobsiteYard apps.
+# Build a private preview of an over-the-air (OTA) web-bundle update for the JobsiteYard apps.
 #
 #   scripts/ota-release.sh <bundle-version> [options]
 #
@@ -7,12 +7,12 @@
 #   --native <x.y[.z]>      native line the bundle is built for (default: major.minor of package.json version)
 #   --min-native <x.y.z>    lowest native version allowed to install it (default: <native line>.0)
 #   --notes "text"          optional note stored in the manifest
-#   --publish               commit docs/ota and push to main (GitHub Pages serves it at jobsiteyard.com/ota/)
+#   --publish               disabled pending separation of legacy clients
 #   --allow-dirty           allow publishing with other uncommitted changes present
 #
-# --publish only works on main (after the change is merged), and refuses if anything else is uncommitted.
+# Preview outputs stay outside the hosted tree.
 #
-# Output: docs/ota/bundles/jobsiteyard-<version>.zip and docs/ota/manifest.json
+# Output: a temporary directory containing the bundle and preview manifest.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -25,14 +25,14 @@ PKG_VERSION=$(node -p "require('./package.json').version")
 NATIVE="${PKG_VERSION%.*}"
 MIN_NATIVE=""
 NOTES=""
-PUBLISH=0
+
 ALLOW_DIRTY=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --native) NATIVE="$2"; shift 2 ;;
     --min-native) MIN_NATIVE="$2"; shift 2 ;;
     --notes) NOTES="$2"; shift 2 ;;
-    --publish) PUBLISH=1; shift ;;
+    --publish) echo "Publishing disabled: shared feed includes legacy iOS and QA clients." >&2; exit 1; shift ;;
     --allow-dirty) ALLOW_DIRTY=1; shift ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
@@ -58,8 +58,9 @@ echo "==> Build web bundle"
 npm run build:app
 test -f app-dist/index.html
 
-mkdir -p docs/ota/bundles
-ZIP="docs/ota/bundles/jobsiteyard-$VERSION.zip"
+PREVIEW=$(mktemp -d)
+mkdir -p "$PREVIEW/bundles"
+ZIP="$PREVIEW/bundles/jobsiteyard-$VERSION.zip"
 rm -f "$ZIP"
 echo "==> Zip app-dist -> $ZIP"
 python3 - "$ZIP" <<'PY'
@@ -84,13 +85,13 @@ python3 -c "import sys,zipfile; sys.exit(0 if 'index.html' in zipfile.ZipFile(sy
 CHECKSUM=$(sha256sum "$ZIP" | cut -d' ' -f1)
 SIZE=$(stat -c%s "$ZIP")
 
-echo "==> Write docs/ota/manifest.json"
+echo "==> Private preview: $PREVIEW/manifest.json"
 python3 - "$VERSION" "$ZIP" "$CHECKSUM" "$MIN_NATIVE" "$NATIVE" "$NOTES" "$SIZE" <<'PY'
-import json, sys, datetime
+import json, sys, datetime, pathlib
 version, zip_path, checksum, min_native, native, notes, size = sys.argv[1:8]
 manifest = {
     "version": version,
-    "url": "https://jobsiteyard.com/ota/" + zip_path.split("docs/ota/", 1)[1],
+    "url": "https://preview.invalid/bundles/" + pathlib.Path(zip_path).name,
     "checksum": checksum,
     "minNativeVersion": min_native,
     "nativeVersion": native,
@@ -99,28 +100,8 @@ manifest = {
 }
 if notes:
     manifest["notes"] = notes
-with open("docs/ota/manifest.json", "w") as f:
+with open(pathlib.Path(zip_path).parent.parent / "manifest.json", "w") as f:
     json.dump(manifest, f, indent=2)
     f.write("\n")
 print(json.dumps(manifest, indent=2))
 PY
-
-if [[ "$PUBLISH" == 1 ]]; then
-  if [[ "$ALLOW_DIRTY" != 1 ]] && [[ -n "$(git status --porcelain -- . ':!docs/ota')" ]]; then
-    echo "Uncommitted changes outside docs/ota; commit them first or pass --allow-dirty." >&2
-    git status --short
-    exit 1
-  fi
-  BRANCH=$(git rev-parse --abbrev-ref HEAD)
-  if [[ "$BRANCH" != "main" ]]; then
-    echo "OTA releases are published from main. Current branch: $BRANCH. Merge first, then run this on main." >&2
-    exit 1
-  fi
-  git add docs/ota
-  git commit -m "OTA: publish bundle $VERSION for native $NATIVE" -- docs/ota
-  git push origin main
-  echo "==> Published. GitHub Pages usually updates within a minute or two; verify with:"
-  echo "    curl -s 'https://jobsiteyard.com/ota/manifest.json?t='\$(date +%s)"
-else
-  echo "==> Not published. Re-run with --publish, or commit docs/ota and push to main."
-fi

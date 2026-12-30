@@ -109,3 +109,7 @@ describe("checksum", () => {
     expect(tampered === manifest.checksum).toBe(false);
   });
 });
+
+it("rejects paths escaping the OTA directory", () => {
+  expect(validateManifest({ ...good, url: "https://jobsiteyard.com/ota/../other.zip" }).ok).toBe(false);
+});

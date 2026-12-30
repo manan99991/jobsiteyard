@@ -71,3 +71,33 @@ describe("banner lifecycle", () => {
     expect(calls.at(-1)).toBe("show");
   });
 });
+
+describe("consent before banner requests", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.clearAllMocks();
+    sessionStorage.clear();
+    calls.length = 0;
+  });
+
+  it.each([false, true])("blocks ads on consent lookup failure (cached SDK: %s)", async (cached) => {
+    if (cached) sessionStorage.setItem("jsy-ads-init", "1");
+    mock.requestConsentInfo.mockRejectedValueOnce(new Error("offline"));
+    const ads = await import("../../app/src/native/ads");
+    await ads.showCalculatorBanner();
+    expect(mock.showBanner).not.toHaveBeenCalled();
+    expect(mock.initialize).not.toHaveBeenCalled();
+    expect(mock.requestTrackingAuthorization).not.toHaveBeenCalled();
+  });
+
+  it("does not resume an old banner after privacy choices change", async () => {
+    const ads = await import("../../app/src/native/ads");
+    await ads.showCalculatorBanner();
+    await ads.hideBanner();
+    mock.requestConsentInfo.mockResolvedValueOnce({ status: "REQUIRED", canRequestAds: false, isConsentFormAvailable: false });
+    expect(await ads.showPrivacyChoices()).toBe(true);
+    await ads.showCalculatorBanner();
+    expect(mock.resumeBanner).not.toHaveBeenCalled();
+    expect(mock.showBanner).toHaveBeenCalledTimes(1);
+  });
+});
