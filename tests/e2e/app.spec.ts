@@ -411,3 +411,39 @@ test("settings has one contact support row", async ({ page }) => {
   await expect(row).toContainText("Contact support");
   await expect(row).toContainText("support@jobsiteyard.com");
 });
+
+test("completed calculations are counted once per visit for the review prompt", async ({ page }) => {
+  const state = async () => JSON.parse((await page.evaluate(() => localStorage.getItem("jsy.review.v1"))) || "null");
+  // opening without editing does not count
+  await page.getByTestId("tool-gravel").click();
+  await back(page);
+  expect(await state()).toBeNull();
+  // several pauses in one visit count once
+  await page.getByTestId("tool-concrete").click();
+  const len = page.locator('input[name="length"]');
+  await len.fill("12");
+  await page.waitForTimeout(3300);
+  await len.fill("18");
+  await back(page);
+  expect((await state()).completed).toBe(1);
+  for (const [tool, v] of [["gravel", "30"], ["mulch", "25"], ["asphalt", "40"]] as const) {
+    await page.getByTestId(`tool-${tool}`).click();
+    await page.locator('input[name="length"]').fill(v);
+    await back(page);
+  }
+  const s = await state();
+  expect(s.completed).toBe(3);
+  // web preview never asks, and never shows a "do you like" question
+  expect(s.requestedAt).toBeNull();
+  await expect(page.getByText(/do you like|enjoying/i)).toHaveCount(0);
+});
+
+test("each calculator has a Send feedback link to support", async ({ page }) => {
+  await page.getByTestId("tool-concrete").click();
+  const link = page.getByTestId("result-feedback");
+  await expect(link).toHaveText("Send feedback");
+  expect(await link.getAttribute("href")).toMatch(/^mailto:support@jobsiteyard\.com\?subject=/);
+  await back(page);
+  await page.getByTestId("tab-settings").click();
+  await expect(page.getByTestId("settings-email")).toBeVisible();
+});

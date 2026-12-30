@@ -22,6 +22,7 @@ import {
 import { adDiagnostics, hideBanner, privacyChoicesRequired, setKeyboardOpen, showCalculatorBanner, showPrivacyChoices } from "../native/ads";
 import { initKeyboardWatch, isKeyboardOpen, onKeyboardChange } from "../native/keyboard";
 import { otaDiagnostics } from "../native/ota";
+import { maybeRequestReview, noteCompletedCalculation } from "../native/review";
 import { APP_VERSION, haptic, hideKeyboard, onHardwareBack, openExternal, platform, rateApp, setChrome, sharePdf, shareText } from "../native/bridge";
 import { PRIVACY_HTML, TERMS_HTML } from "../legal";
 import {
@@ -622,6 +623,7 @@ function toolShell(id: ToolId, formHtml: string, more = "", moreTitle = "More op
           ${live ? "" : `<button type="submit" class="btn primary block calc-btn" data-calc data-testid="calc-btn">See result</button>`}
         </div>
         <p class="how" data-how>${ONE_LINERS[id]} <a href="https://jobsiteyard.com/${SITE_PAGES[id]}/" data-ext="https://jobsiteyard.com/${SITE_PAGES[id]}/">How it works at jobsiteyard.com</a></p>
+        <p class="feedback-line"><a href="mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`JobsiteYard feedback: ${meta.name}`)}" data-testid="result-feedback">Send feedback</a></p>
       </form>
     </div>`;
 }
@@ -838,6 +840,22 @@ function flushHistory(): void {
   const replace = visitToolId === p.toolId ? visitEntryId : null;
   visitEntryId = upsertHistory(p, replace);
   visitToolId = p.toolId;
+  // A new calculator visit with a result the user worked out counts as one completed calculation.
+  if (!replace) {
+    noteCompletedCalculation();
+    scheduleReviewCheck();
+  }
+}
+
+// Ask the store for a review once, after the 3rd completed calculation, a moment after the
+// result has settled and only while the app is on screen. Never asks "do you like the app?".
+let reviewTimer = 0;
+function scheduleReviewCheck(): void {
+  window.clearTimeout(reviewTimer);
+  reviewTimer = window.setTimeout(() => {
+    if (document.visibilityState === "hidden") return;
+    void maybeRequestReview();
+  }, 1500);
 }
 
 function dropPendingHistory(): void {

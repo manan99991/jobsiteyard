@@ -9,7 +9,7 @@ import { SplashScreen } from "@capacitor/splash-screen";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import { loadSettings } from "../store";
 
-export const APP_VERSION = "1.3.0";
+export const APP_VERSION = "1.3.1";
 
 export function isNative(): boolean {
   return Capacitor.isNativePlatform();

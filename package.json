@@ -1,6 +1,6 @@
 {
   "name": "jobsiteyard",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "JobsiteYard website and native iOS/Android apps",
   "private": true,
   "scripts": {
@@ -19,6 +19,7 @@
   "type": "module",
   "dependencies": {
     "@capacitor-community/admob": "^7.2.0",
+    "@capacitor-community/in-app-review": "^7.1.0",
     "@capacitor/android": "^7.6.11",
     "@capacitor/app": "^7.1.2",
     "@capacitor/browser": "^7.0.5",

@@ -536,3 +536,7 @@ html.dark .toast { background: #f5f3ee; color: var(--ink); }
   .actions .btn { font-size: 14px; gap: 4px; }
   .stat strong { font-size: 17px; }
 }
+
+/* Small, non-blocking feedback link under each calculator */
+.feedback-line { margin: 10px 2px 0; text-align: center; font: 500 13px/1.45 var(--sans); }
+.feedback-line a { color: var(--muted); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
